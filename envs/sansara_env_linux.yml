@@ -1,0 +1,38 @@
+# Linux (x86_64) version of sansara_env. Derived from the working macOS env (conda env export --from-history):
+# macOS-only pieces (libcxx<19, llvm-openmp) and defaults/anaconda channels are dropped, the rest is kept.
+# Create: conda env create -f envs/sansara_env_linux.yml
+name: sansara_env
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.9
+  - numpy=1.26.4
+  - pandas=1.4.3
+  - scipy=1.13.1
+  - scikit-learn=1.6.1
+  - matplotlib=3.5.1
+  - seaborn=0.11.2
+  - scanpy=1.9.1
+  - scvelo=0.3.3
+  - anndata=0.10.8
+  - pytorch=2.5.1      # conda-forge may pick a CUDA build on a GPU host; fine for scvi-tools, add "=*=cpu*" to force CPU
+  - numba
+  - h5py
+  - click
+  - loompy
+  # preprocessing tools
+  - sra-tools
+  - samtools
+  - pysam
+  - fastqc
+  - multiqc
+  # velocyto is built from source by pip: it needs a C compiler and Cython < 3
+  - c-compiler
+  - cython<3
+  - pip
+  - pip:
+      - scvi-tools==1.1.6.post2
+      - velovi==0.3.1
+      - velocyto==0.17.17

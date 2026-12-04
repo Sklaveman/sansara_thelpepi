@@ -1,0 +1,51 @@
+# claude code related files and folders
+.claude
+CLAUDE.md
+
+# other unrelated folders
+fig/
+eval/
+biblio/
+
+# macOS / python
+.DS_Store
+__pycache__/
+*.pyc
+envs/sansara_env_mac.yml
+
+# pipeline data folders (see scripts/config.sh); data/metadata stays tracked
+data/fastq/
+data/cellranger/
+data/loom/
+data/barcodes/
+data/*.bam
+
+# pipeline outputs (large matrices, QC reports, per-contrast SANSARA inputs/outputs)
+results/sansara_*/
+results/qc/
+
+# heavy scRNA-seq / sequencing file types, wherever they appear
+*.sra
+*.sra.*
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.bai
+*.cram
+*.crai
+*.loom
+*.h5
+*.h5ad
+*.mtx
+*.mtx.gz
+*.rds
+*.rda
+*.RData
+*.mro
+
+# Cell Ranger / velocyto scratch dirs
+**/outs/
+**/SC_RNA_COUNTER_CS/
+cellsorted_*.bam
