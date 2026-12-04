@@ -176,6 +176,21 @@ SANSARA flags (from its CLI): `--n-top-genes` (default 20000), `--n-pcs` (30), `
 
 Output: `<dir>/splice_aware_matrix.csv`, cells x (`<gene>_unspliced`, `<gene>_spliced`). Caveat: it trains VeloVI (up to 500 epochs; the synthetic run used about 2 minutes on CPU for 300 cells) on all cells in the folder; runtime and memory at tens of thousands of cells are untested.
 
+## Pre-flight check on the server (`check_cellranger.sh`)
+
+Run this once after installing Cell Ranger and before the first real run. It answers the open questions in one go: does this Cell Ranger accept the reference, does the SRA FASTQ contain the 28 bp barcode+UMI read, and does `--chemistry ARC-v1` work.
+
+```
+export CR_REF=/path/to/human_GRCh38_ver_2020-A
+DRY_RUN=1 scripts/check_cellranger.sh            # preview the steps
+scripts/check_cellranger.sh                      # default run SRR31395150, first 5,000,000 spots
+MAX_SPOTS=10000000 scripts/check_cellranger.sh SRR31395126
+```
+
+It (1) prints the Cell Ranger version, whether the CPU has `avx2` and the flags of `cellranger count`, plus the reference's `reference.json`; (2) downloads only the first `MAX_SPOTS` spots with `fastq-dump -X`; (3) prints the read lengths of each FASTQ (expect 28 and 90; this also shows which file is the barcode read, which `03_cellranger.sh` assumes is `_1`); (4) runs `03_cellranger.sh` on the subset, writing into `data/fastq/check` and `data/cellranger/check`; (5) prints `metrics_summary.csv`.
+
+How to read it: it passes if Cell Ranger gets through alignment with your reference. A "too few cells" message at the end on a subset is expected. If it fails at the start with a reference error, the reference is not compatible and needs rebuilding with `cellranger mkref` (inputs: `$CR_REF/fasta/genome.fa` and `$CR_REF/genes/genes.gtf`). If the read lengths are not 28/90, or only one FASTQ file appears, stop and fix the download step before anything else. Delete `data/fastq/check` and `data/cellranger/check` afterwards.
+
 ## Running everything (server)
 
 ```
