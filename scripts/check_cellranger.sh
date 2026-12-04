@@ -25,6 +25,19 @@ run bash -c "for f in '$FASTQ_CHECK/$srr'/*.fastq; do echo \$f; head -n 400000 \
 echo "== 4. cellranger count on the subset (same script and flags as the real run)"
 FASTQ="$FASTQ_CHECK" CR_OUT="$CR_CHECK" run "$(dirname "$0")/03_cellranger.sh" "$srr"
 
-echo "== 5. result"
-run bash -c "ls '$CR_CHECK/$srr/outs' && cat '$CR_CHECK/$srr/outs/metrics_summary.csv'"
-echo "Pass = Cell Ranger got through alignment with this reference. A later 'too few cells' message on a subset is fine."
+echo "== 5. result (Cell Ranger >= 10 writes per_sample_outs/<SRR>/...)"
+sample="$CR_CHECK/$srr/outs/per_sample_outs/$srr"
+run bash -c "ls '$CR_CHECK/$srr/outs' && cat '$sample/metrics_summary.csv'"
+
+echo "== 6. BAM tags and velocyto on the subset BAM (needs data/metadata/library_map.csv and the GTF)"
+bam="$sample/sample_alignments.bam"
+run bash -c "samtools view '$bam' | head -n 100000 | awk '{for(i=12;i<=NF;i++){t=substr(\$i,1,2); n[t]++}} END{print \"reads sampled: \" NR; print \"CB:\" n[\"CB\"] \" UB:\" n[\"UB\"] \" NH:\" n[\"NH\"]}'"
+run python "$(dirname "$0")/04_barcodes.py" --out "$BARCODES"
+LOOM="$LOOM/check" CR_OUT="$CR_CHECK" run "$(dirname "$0")/05_velocyto.sh" "$srr"
+run python -W ignore -c "
+import loompy
+with loompy.connect('$LOOM/check/$srr.loom') as d:
+    print('loom', d.shape, 'cells; first ids', list(d.ca.CellID[:2]), 'layers', list(d.layers.keys()))
+    print('spliced', float(d.layers['spliced'][:, :].sum()), 'unspliced', float(d.layers['unspliced'][:, :].sum()))"
+echo "Pass = CB/UB/NH counts are about the reads sampled, the loom has cells with spliced and unspliced counts, and ids look like <SRR>:<BARCODE>x."
+echo "Pass (step 4) = Cell Ranger got through alignment with this reference. A later 'too few cells' message on a subset is fine."

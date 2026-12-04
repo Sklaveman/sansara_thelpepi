@@ -7,7 +7,7 @@ How to run the scripts in `scripts/`, what each flag does, and what can go wrong
 ```
 SraRunTable.csv --00--> rna_runs.{csv,txt}
                               |
- 01 download -> 02 QC -> 03 cellranger count -> data/cellranger/<SRR>/outs/{possorted_genome_bam.bam, filtered_feature_bc_matrix/}
+ 01 download -> 02 QC -> 03 cellranger count -> data/cellranger/<SRR>/outs/{per_sample_outs/<SRR>/sample_alignments.bam, filtered_feature_bc_matrix/}
                               |
  th_metadata.csv + library_map.csv --04--> data/barcodes/<SRR>.tsv
                               |
@@ -93,7 +93,7 @@ cellranger count --id=<SRR> --sample=<SRR> --fastqs=... --transcriptome=$CR_REF 
 from inside `$CR_OUT`. This is the step that does barcode matching and UMI deduplication.
 
 Flags that matter:
-- `--create-bam=true`: velocyto needs `possorted_genome_bam.bam`. Keep all BAMs and their `.bai`; never delete or subset them.
+- `--create-bam=true`: velocyto needs the BAM (Cell Ranger 11: `outs/per_sample_outs/<SRR>/sample_alignments.bam`; older versions: `outs/possorted_genome_bam.bam`; `05_velocyto.sh` tries both). Keep all BAMs and their `.bai`; never delete or subset them.
 - `--include-introns=true`: the data are nuclei and the authors used cellranger-arc 2.0.2, which counts intronic reads. The flag exists in newer Cell Ranger versions only; check yours.
 - `--chemistry` (`CHEMISTRY` variable): multiome GEX libraries use the ARC whitelist, so `ARC-v1` is probably right for plain `cellranger count`, but this was **not verified**. If Cell Ranger autodetect or a different value works better, override with `CHEMISTRY=...`.
 
