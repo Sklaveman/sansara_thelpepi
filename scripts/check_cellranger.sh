@@ -16,7 +16,8 @@ echo "reference: $CR_REF"; run bash -c "cat '$CR_REF/reference.json' && ls '$CR_
 
 echo "== 2. first $MAX_SPOTS spots of $srr (not the whole run)"
 mkdir -p "$FASTQ_CHECK"
-run fastq-dump -X "$MAX_SPOTS" --split-files --include-technical -O "$FASTQ_CHECK/$srr" "$srr"
+# fastq-dump keeps technical reads by default (it only has --skip-technical); fasterq-dump in 01_download.sh needs --include-technical
+run fastq-dump -X "$MAX_SPOTS" --split-files -O "$FASTQ_CHECK/$srr" "$srr"
 
 echo "== 3. read lengths (expect 28 bp barcode+UMI read and 90 bp cDNA read; which file is which?)"
 run bash -c "for f in '$FASTQ_CHECK/$srr'/*.fastq; do echo \$f; head -n 400000 \$f | awk 'NR%4==2{print length(\$0)}' | sort -n | uniq -c | sort -k1,1nr | head -3; done"
