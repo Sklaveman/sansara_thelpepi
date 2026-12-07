@@ -31,6 +31,7 @@ Barcode matching and UMI deduplication happen inside `cellranger count`. BAM fil
 | `scripts/05_velocyto.sh` | `velocyto run` per run |
 | `scripts/06_make_sansara_inputs.py` | `counts.mtx`, `gene_names.csv`, `metadata.csv` per contrast, plus `merged.loom` |
 | `scripts/07_run_sansara.sh` | run SANSARA; extra arguments are passed to it |
+| `scripts/check_library.py` | validate the full-run results of one library (run after `05`) |
 | `scripts/config.sh` | shared settings (paths, threads, `CR_REF`, `DRY_RUN`), overridable via environment variables |
 
 Full usage, every flag and caveats: **[`doc/TUTORIAL.md`](doc/TUTORIAL.md)**.
@@ -71,10 +72,9 @@ The rest of the run order is in the tutorial.
 
 ## Status
 
-Developed on a laptop; **nothing has been run on the real data yet**. Tested so far: the Python scripts and velocyto on synthetic data (`tests/smoke.py`), and SANSARA end to end on a small synthetic object. Not tested, to check on the first server run:
+Developed on a laptop; **the full pipeline has not been run on the real data yet**. Tested so far: the Python scripts and velocyto on synthetic data (`tests/smoke.py`); SANSARA end to end on a small synthetic object; and, on the server with `scripts/check_cellranger.sh`, the download of a 5M-spot subset, Cell Ranger 11.0.0 with the 2020-A reference (`ARC-v1`, introns on) and velocyto on its BAM. Not tested, to check on the first server run:
 
-- whether the SRA FASTQ files contain the barcode/UMI read and how they are named (`03_cellranger.sh` assumes `<SRR>_1.fastq` / `_2.fastq`);
-- Cell Ranger itself, including `--chemistry ARC-v1` and `--include-introns=true` (settings chosen because the data are nuclei run with cellranger-arc 2.0.2 by the authors);
+- whether Cell Ranger 11's per-sample BAM covers all reads of the cells, and the runtime of the full run (only a 5M-spot subset has been run);
 - SANSARA's runtime and memory on tens of thousands of cells;
 - whether `TEM_act` / `TEM_act2` correspond to the paper's MHC class II and CTL clusters (assumed, not checked);
 - the final DE design (donor as covariate or pseudobulk) is not decided.

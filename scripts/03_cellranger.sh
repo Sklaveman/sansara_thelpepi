@@ -9,6 +9,9 @@ source "$(dirname "$0")/config.sh"
 accs=("$@"); [ ${#accs[@]} -gt 0 ] || while read -r x; do accs+=("$x"); done < "$RUNS"
 mkdir -p "$CR_OUT"; cd "$CR_OUT"
 for a in "${accs[@]}"; do
+  s="$CR_OUT/$a/outs/per_sample_outs/$a"   # Cell Ranger 11 layout; older versions: $CR_OUT/$a/outs/possorted_genome_bam.bam
+  skip_if_done "cellranger $a" "$s/sample_alignments.bam" "$s/metrics_summary.csv" && continue
+  skip_if_done "cellranger $a (old layout)" "$CR_OUT/$a/outs/possorted_genome_bam.bam" && continue
   d="$FASTQ/$a/cr"
   run mkdir -p "$d"
   run bash -c "gzip -c '$FASTQ/$a/${a}_1.fastq' > '$d/${a}_S1_L001_R1_001.fastq.gz' && gzip -c '$FASTQ/$a/${a}_2.fastq' > '$d/${a}_S1_L001_R2_001.fastq.gz'"

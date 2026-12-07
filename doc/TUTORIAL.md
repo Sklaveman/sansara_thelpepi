@@ -41,6 +41,7 @@ Every value can be overridden from the environment, e.g. `THREADS=32 scripts/03_
 | `CR_REF` | empty | path to the Cell Ranger reference; **required** for `03` |
 | `GTF` | `$CR_REF/genes/genes.gtf` | annotation for velocyto (should be the same as the Cell Ranger reference) |
 | `CHEMISTRY` | `ARC-v1` | passed to `cellranger count --chemistry`; unverified (see caveats) |
+| `FORCE` | `0` | stages `01`, `03`, `05` skip a run whose output already exists (FASTQ pair, Cell Ranger BAM + metrics, `<SRR>.loom`) and print `skip ...`; `FORCE=1` redoes it |
 | `DRY_RUN` | `0` | `1` prints each command prefixed with `+ ` instead of running it |
 
 The shell scripts (`01`, `02`, `03`, `05`) take optional SRR accessions as arguments. With none they process every run in `RUNS`. **Always try one run first.**
@@ -176,6 +177,18 @@ SANSARA flags (from its CLI): `--n-top-genes` (default 20000), `--n-pcs` (30), `
 
 Output: `<dir>/splice_aware_matrix.csv`, cells x (`<gene>_unspliced`, `<gene>_spliced`). Caveat: it trains VeloVI (up to 500 epochs; the synthetic run used about 2 minutes on CPU for 300 cells) on all cells in the folder; runtime and memory at tens of thousands of cells are untested.
 
+## Check one finished library (`check_library.py`)
+
+After `01`, `03`, `04`, `05` for one run:
+
+```
+python scripts/check_library.py SRR31395150      # saves results/check_library_SRR31395150.txt, exit 1 on any FAIL
+```
+
+It checks that the BAM (+ index), filtered matrix, loom and author barcode list exist; what fraction of the authors' cells for this library are in Cell Ranger's filtered cells and in the loom; that loom cells have spliced/unspliced counts; and prints key Cell Ranger metrics. The PASS/WARN/FAIL thresholds (90% / 50%) are rough guesses, not 10x or SANSARA rules: read the numbers, not only the labels.
+
+Skipping: `01`, `03` and `05` skip runs whose output already exists, so re-running the same command after a crash or for more runs is safe. The check is only "output file exists and is non-empty", so a half-written file from a killed job is not detected: delete it or use `FORCE=1`. A half-finished `cellranger count` folder has no BAM and is not skipped; `cellranger` itself then refuses or resumes depending on the state of that folder, so look at its message.
+
 ## Pre-flight check on the server (`check_cellranger.sh`)
 
 Run this once after installing Cell Ranger and before the first real run. It answers the open questions in one go: does this Cell Ranger accept the reference, does the SRA FASTQ contain the 28 bp barcode+UMI read, and does `--chemistry ARC-v1` work.
@@ -237,10 +250,27 @@ Preview any shell stage without running it:
 DRY_RUN=1 CR_REF=/ref scripts/03_cellranger.sh SRR31395150
 ```
 
+## velocyto build on Linux (needed on the Ubuntu 20.04 server)
+
+After `mamba env create`, `import velocyto` can fail with `undefined symbol: __log10_finite` (or `__sqrt_finite`). velocyto's `setup.py` compiles with `-ffast-math`, which makes gcc emit calls to functions that glibc 2.31 no longer exports. Setting `CFLAGS` is not enough, because `setup.py` appends `-ffast-math` after it. Rebuild from the source without that flag (on a node with internet):
+
+```
+conda activate sansara_env
+mkdir -p ~/velocyto_build && cd ~/velocyto_build
+pip download velocyto==0.17.17 --no-deps --no-binary :all: --no-build-isolation -d .
+tar xzf velocyto-0.17.17.tar.gz && cd velocyto-0.17.17
+sed -i 's/, *"-ffast-math"//' setup.py
+pip install --no-build-isolation --no-cache-dir --force-reinstall --no-deps .
+cd ~ && python -c "import velocyto; print('ok', velocyto.__file__)"   # test from another folder, not the source folder
+```
+
+Without fast-math the compiled helper routines are slightly slower; `velocyto run` (the only part this pipeline uses) is not affected as far as we saw. Verified on the server: `velocyto run` then works on the Cell Ranger 11 BAM.
+
 ## Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
+| `import velocyto`: `undefined symbol: __log10_finite` / `__sqrt_finite` | pip build with `-ffast-math` on glibc >= 2.31; rebuild as in the velocyto build section |
 | `velocyto: [Errno 2] ... 'samtools'` | env not activated; `samtools` not on `PATH` |
 | `import scanpy/scvelo` fails with a `libc++` / `__vector_base_common` error | `libcxx` too new; `conda install -n sansara_env "libcxx<19"` |
 | `04_barcodes.py: missing .../library_map.csv` | the file is deleted or moved; it is tracked in `data/metadata/` |
