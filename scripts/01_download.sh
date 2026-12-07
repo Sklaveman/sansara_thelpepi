@@ -8,6 +8,8 @@ for a in "${accs[@]}"; do
   skip_if_done "download $a" "$FASTQ/$a/${a}_1.fastq" "$FASTQ/$a/${a}_2.fastq" && continue
   # --include-technical keeps the 28 bp barcode+UMI read; --split-files writes one file per read
   run prefetch "$a" -O "$FASTQ"
-  run fasterq-dump "$FASTQ/$a" -O "$FASTQ/$a" --split-files --include-technical -e "$THREADS"
+  # -t: fasterq-dump temp files default to the current directory and need several times the FASTQ size; keep them on the big disk
+  run mkdir -p "$FASTQ/tmp"
+  run fasterq-dump "$FASTQ/$a" -O "$FASTQ/$a" -t "$FASTQ/tmp" --split-files --include-technical -e "$THREADS"
 done
 echo "check read lengths of each output file before mapping (expect 28 bp barcode read + 90 bp cDNA read)"

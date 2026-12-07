@@ -70,6 +70,8 @@ scripts/01_download.sh [SRR ...]          # DRY_RUN=1 to preview
 For each run: `prefetch` into `$FASTQ`, then `fasterq-dump --split-files --include-technical -e $THREADS` into `$FASTQ/<SRR>/`. `--include-technical` is there because the 10x barcode+UMI read can be stored as a "technical" read; `--split-files` writes one file per read.
 
 Caveats:
+- `fasterq-dump` needs scratch space of several times the FASTQ size and writes its temp files to the current directory by default; the script passes `-t $FASTQ/tmp` so they go to the big disk. If it stops with `disk-limit exeeded!` (error `rcTooBig` in `ncbi_error_report.txt`), the temp or output disk is too small or over quota: check `df -h` and your quota; `-x` (as the message suggests) shows the limits.
+- `prefetch` of one run (about 9 GB) took about 67 minutes on the server (2026-12-07).
 - ~7-10 GB per SRA file, ~140 GB total, and the FASTQs will need more space than the SRA files. Check disk space.
 - **Check the output before continuing**: expect a 28 bp barcode+UMI read and a 90 bp cDNA read (118 bp per spot). If SRA did not keep the barcode read, nothing downstream works. File names (`<SRR>_1.fastq`, `<SRR>_2.fastq`, maybe `_3`) are assumed by `03`; if `_3` exists, the read order must be checked by length.
 
