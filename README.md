@@ -63,7 +63,8 @@ The rest of the run order is in the tutorial.
 | `tests/smoke.py` | local smoke test (synthetic fixtures, real velocyto on tiny BAMs, dry runs of the shell stages) |
 | `envs/` | conda environments (`sansara_env.yml` for macOS, `sansara_env_linux.yml` for Linux) |
 | `data/metadata/` | `SraRunTable.csv`, `SRR_Acc_List.txt` (also lists ATAC/ChIP runs, do not use directly), `th_metadata.csv`, `library_map.csv` (SRR to library index, from GEO sample titles), `rna_runs.{csv,txt}` |
-| `data/{fastq,cellranger,loom,barcodes}/` | created by the pipeline, git-ignored |
+| `data/barcodes/` | per-run cell lists from `04`, git-ignored |
+| `$DATA_ROOT/{fastq,cellranger,loom}` | heavy data, outside the repo; `DATA_ROOT` defaults to `/projects/splicing/th_multiome_GSE282266` (`scripts/config.sh`) |
 | `results/` | pipeline outputs (QC, SANSARA inputs and saGEX), git-ignored |
 | `biblio/` | the data article |
 | `doc/` | `TUTORIAL.md` |

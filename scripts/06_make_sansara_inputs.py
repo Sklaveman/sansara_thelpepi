@@ -4,6 +4,8 @@ Cells are named <SRR>_<BC>-1 in metadata, counts and merged loom, so SANSARA nee
 Donor0 spike-in cells are excluded. Groups: naive = Naive_<cond>; effector = Th1/Th2/Th17_<cond> and, for act, TEM_act + TEM_act2.
 """
 import argparse
+import os
+import atexit, time; _t0, _n = time.time(), __file__.split("/")[-1]; atexit.register(lambda: print(f"[time] {_n} finished in {time.time() - _t0:.0f}s"))
 from pathlib import Path
 
 import anndata
@@ -13,11 +15,12 @@ import pandas as pd
 from scipy import io, sparse
 
 root = Path(__file__).resolve().parents[1]
+data = Path(os.environ.get("DATA_ROOT", "/projects/splicing/th_multiome_GSE282266"))  # same default as config.sh
 ap = argparse.ArgumentParser()
 ap.add_argument("--cond", choices=["rest", "act"], required=True)
 ap.add_argument("--meta", default=str(root / "data/metadata"))
-ap.add_argument("--cr-out", default=str(root / "data/cellranger"))
-ap.add_argument("--loom-dir", default=str(root / "data/loom"))
+ap.add_argument("--cr-out", default=os.environ.get("CR_OUT", str(data / "cellranger")))
+ap.add_argument("--loom-dir", default=os.environ.get("LOOM", str(data / "loom")))
 ap.add_argument("--out", default=None, help="default results/sansara_<cond>")
 a = ap.parse_args()
 meta, loom_dir = Path(a.meta), Path(a.loom_dir)

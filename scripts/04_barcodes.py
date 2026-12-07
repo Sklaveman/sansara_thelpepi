@@ -6,6 +6,7 @@ from the files here (SraRunTable has no donor), fill it from GEO and keep it und
 Cell Ranger barcodes end in -1, so the output is ACGT...-1.
 """
 import argparse
+import atexit, time; _t0, _n = time.time(), __file__.split("/")[-1]; atexit.register(lambda: print(f"[time] {_n} finished in {time.time() - _t0:.0f}s"))
 from pathlib import Path
 
 import pandas as pd

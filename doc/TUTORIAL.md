@@ -7,13 +7,13 @@ How to run the scripts in `scripts/`, what each flag does, and what can go wrong
 ```
 SraRunTable.csv --00--> rna_runs.{csv,txt}
                               |
- 01 download -> 02 QC -> 03 cellranger count -> data/cellranger/<SRR>/outs/{per_sample_outs/<SRR>/sample_alignments.bam, filtered_feature_bc_matrix/}
+ 01 download -> 02 QC -> 03 cellranger count -> $DATA_ROOT/cellranger/<SRR>/outs/{per_sample_outs/<SRR>/sample_alignments.bam, filtered_feature_bc_matrix/}
                               |
  th_metadata.csv + library_map.csv --04--> data/barcodes/<SRR>.tsv
                               |
- BAM + barcodes --05 velocyto--> data/loom/<SRR>.loom
+ BAM + barcodes --05 velocyto--> $DATA_ROOT/loom/<SRR>.loom
                               |
- filtered matrices + looms + th_metadata --06--> data/loom/merged.loom + results/sansara_{rest,act}/{counts.mtx,gene_names.csv,metadata.csv}
+ filtered matrices + looms + th_metadata --06--> $DATA_ROOT/loom/merged.loom + results/sansara_{rest,act}/{counts.mtx,gene_names.csv,metadata.csv}
                               |
                          07 SANSARA --> results/sansara_<cond>/splice_aware_matrix.csv
 ```
@@ -33,10 +33,11 @@ Every value can be overridden from the environment, e.g. `THREADS=32 scripts/03_
 | `ROOT` | repo root | base for the defaults below |
 | `META` | `$ROOT/data/metadata` | metadata folder |
 | `RUNS` | `$META/rna_runs.txt` | list of SRR accessions to process (written by `00`) |
-| `FASTQ` | `$ROOT/data/fastq` | downloads and FASTQs, one folder per SRR |
-| `CR_OUT` | `$ROOT/data/cellranger` | Cell Ranger output, one folder per SRR |
+| `DATA_ROOT` | `/projects/splicing/th_multiome_GSE282266` | big-disk folder for all heavy data (`fastq`, `cellranger`, `loom` below). Reports (`results/`), logs, barcode lists and the SANSARA inputs/results stay in the repo folder |
+| `FASTQ` | `$DATA_ROOT/fastq` | downloads and FASTQs, one folder per SRR |
+| `CR_OUT` | `$DATA_ROOT/cellranger` | Cell Ranger output, one folder per SRR |
 | `BARCODES` | `$ROOT/data/barcodes` | per-run cell lists from `04` |
-| `LOOM` | `$ROOT/data/loom` | velocyto output and `merged.loom` |
+| `LOOM` | `$DATA_ROOT/loom` | velocyto output and `merged.loom` |
 | `THREADS` | `8` | threads for each tool |
 | `CR_REF` | empty | path to the Cell Ranger reference; **required** for `03` |
 | `GTF` | `$CR_REF/genes/genes.gtf` | annotation for velocyto (should be the same as the Cell Ranger reference) |
@@ -45,6 +46,8 @@ Every value can be overridden from the environment, e.g. `THREADS=32 scripts/03_
 | `DRY_RUN` | `0` | `1` prints each command prefixed with `+ ` instead of running it |
 
 The shell scripts (`01`, `02`, `03`, `05`) take optional SRR accessions as arguments. With none they process every run in `RUNS`. **Always try one run first.**
+
+Every script prints its wall-clock time when it ends: `[time] 05_velocyto.sh finished in 0h 12m 07s (exit 0)` for shell stages (also on failure, with the exit code), `[time] 04_barcodes.py finished in 3s` for Python ones. A script given several runs prints one total, so call it once per SRR (or one scheduler job per run) to time each run.
 
 ## Step by step
 
@@ -134,7 +137,7 @@ Caveats: needs `samtools` on `PATH` (activate the env); velocyto sorts the BAM b
 
 ```
 python scripts/06_make_sansara_inputs.py --cond {rest,act} \
-    [--meta data/metadata] [--cr-out data/cellranger] [--loom-dir data/loom] [--out results/sansara_<cond>]
+    [--meta data/metadata] [--cr-out $DATA_ROOT/cellranger] [--loom-dir $DATA_ROOT/loom] [--out results/sansara_<cond>]
 ```
 
 - `--cond` (required): `rest` builds resting naive vs resting effectors (Th1/Th2/Th17_rest); `act` builds activated naive vs activated effectors (Th1/Th2/Th17_act + TEM_act + TEM_act2). Treg and TCM are excluded. Naive = `Naive_<cond>`.

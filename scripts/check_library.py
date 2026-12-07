@@ -1,10 +1,12 @@
 """Check the full-run results of ONE library (run after 01, 03, 04, 05 for that SRR).
 
-Usage: python scripts/check_library.py SRR31395150 [--cr-out data/cellranger] [--loom-dir data/loom]
+Usage: python scripts/check_library.py SRR31395150 [--cr-out $DATA_ROOT/cellranger] [--loom-dir $DATA_ROOT/loom]
                                         [--barcodes data/barcodes] [--out results/check_library_<SRR>.txt]
 Prints and saves a report; exit code 1 if any check FAILs. Thresholds are rough heuristics, not 10x or SANSARA rules.
 """
 import argparse
+import os
+import atexit, time; _t0, _n = time.time(), __file__.split("/")[-1]; atexit.register(lambda: print(f"[time] {_n} finished in {time.time() - _t0:.0f}s"))
 import csv
 import gzip
 import sys
@@ -14,10 +16,11 @@ import loompy
 import numpy as np
 
 root = Path(__file__).resolve().parents[1]
+data = Path(os.environ.get("DATA_ROOT", "/projects/splicing/th_multiome_GSE282266"))  # same default as config.sh
 ap = argparse.ArgumentParser()
 ap.add_argument("srr")
-ap.add_argument("--cr-out", default=str(root / "data/cellranger"))
-ap.add_argument("--loom-dir", default=str(root / "data/loom"))
+ap.add_argument("--cr-out", default=os.environ.get("CR_OUT", str(data / "cellranger")))
+ap.add_argument("--loom-dir", default=os.environ.get("LOOM", str(data / "loom")))
 ap.add_argument("--barcodes", default=str(root / "data/barcodes"))
 ap.add_argument("--out", default=None)
 a = ap.parse_args()

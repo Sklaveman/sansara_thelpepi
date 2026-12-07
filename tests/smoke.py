@@ -127,13 +127,14 @@ assert set(md["barcode"]) <= ids, "metadata barcodes not found in merged loom"
 # shell stages: syntax + dry run
 for sh in sorted(S.glob("*.sh")):
     subprocess.run(["bash", "-n", str(sh)], check=True)
-env = {**os.environ, "DRY_RUN": "1", "ROOT": str(tmp), "RUNS": str(meta / "rna_runs.txt"), "CR_REF": "/ref", "BARCODES": str(tmp / "bc"), "SANSARA_DIR": "/sansara"}
+env = {**os.environ, "DRY_RUN": "1", "ROOT": str(tmp), "DATA_ROOT": str(tmp / "data"), "RUNS": str(meta / "rna_runs.txt"), "CR_REF": "/ref", "BARCODES": str(tmp / "bc"), "SANSARA_DIR": "/sansara"}
 for sh, args in [("01_download.sh", []), ("02_qc.sh", []), ("03_cellranger.sh", ["SRR31395120"]), ("05_velocyto.sh", ["SRR31395120"]), ("07_run_sansara.sh", [str(tmp / "out_act")])]:
     o = subprocess.run(["bash", str(S / sh), *args], env=env, check=True, capture_output=True, text=True).stdout
     assert "+ " in o, f"{sh} printed no commands"
 # 07 passes extra flags through, with and without an explicit loom
 for args, loom in ((["--n-top-genes", "3000"], "merged.loom"), (["my.loom", "--n-pcs", "20"], "my.loom")):
     o = subprocess.run(["bash", str(S / "07_run_sansara.sh"), str(tmp / "out_act"), *args], env=env, check=True, capture_output=True, text=True).stdout
+    o = "\n".join(l for l in o.splitlines() if not l.startswith("[time]"))  # trailing timing line
     assert f"--loom-file {loom}" in o or f"/{loom} " in o, o
     assert o.strip().endswith(" ".join(a for a in args if a != "my.loom")), o
 print("SMOKE OK", tmp)
