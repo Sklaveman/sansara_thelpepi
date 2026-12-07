@@ -14,7 +14,13 @@ for a in "${accs[@]}"; do
   skip_if_done "cellranger $a (old layout)" "$CR_OUT/$a/outs/possorted_genome_bam.bam" && continue
   d="$FASTQ/$a/cr"
   run mkdir -p "$d"
-  run bash -c "gzip -c '$FASTQ/$a/${a}_1.fastq' > '$d/${a}_S1_L001_R1_001.fastq.gz' && gzip -c '$FASTQ/$a/${a}_2.fastq' > '$d/${a}_S1_L001_R2_001.fastq.gz'"
+  # CLEAN_FASTQ=1: delete each raw FASTQ as soon as its gzip copy is written (halves the peak disk use); the .sra is kept
+  z=gzip; command -v pigz >/dev/null && z="pigz -p $THREADS"
+  for r in 1 2; do
+    run bash -c "$z -c '$FASTQ/$a/${a}_$r.fastq' > '$d/${a}_S1_L001_R${r}_001.fastq.gz' && { [ '$CLEAN_FASTQ' != 1 ] || rm '$FASTQ/$a/${a}_$r.fastq'; }"
+  done
   run cellranger count --id="$a" --sample="$a" --fastqs="$d" --transcriptome="$CR_REF" \
       --chemistry="$CHEMISTRY" --localcores="$THREADS" --create-bam=true --include-introns=true
+  # CLEAN_FASTQ=1: the gzipped FASTQ are not needed once the BAM exists
+  [ "$CLEAN_FASTQ" != 1 ] || [ "$DRY_RUN" = 1 ] || [ ! -s "$s/sample_alignments.bam" ] || rm -r "$d"
 done

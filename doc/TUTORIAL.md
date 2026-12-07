@@ -43,6 +43,7 @@ Every value can be overridden from the environment, e.g. `THREADS=32 scripts/03_
 | `GTF` | `$CR_REF/genes/genes.gtf` | annotation for velocyto (should be the same as the Cell Ranger reference) |
 | `CHEMISTRY` | `ARC-v1` | passed to `cellranger count --chemistry`; unverified (see caveats) |
 | `FORCE` | `0` | stages `01`, `03`, `05` skip a run whose output already exists (FASTQ pair, Cell Ranger BAM + metrics, `<SRR>.loom`) and print `skip ...`; `FORCE=1` redoes it |
+| `CLEAN_FASTQ` | `0` | `1`: `03` deletes each raw FASTQ right after gzipping it, and the gzipped FASTQ once the BAM exists (the `.sra` stays). Cuts the peak disk use; re-making FASTQ later needs `fasterq-dump` again |
 | `DRY_RUN` | `0` | `1` prints each command prefixed with `+ ` instead of running it |
 
 The shell scripts (`01`, `02`, `03`, `05`) take optional SRR accessions as arguments. With none they process every run in `RUNS`. **Always try one run first.**
@@ -70,6 +71,7 @@ scripts/01_download.sh [SRR ...]          # DRY_RUN=1 to preview
 For each run: `prefetch` into `$FASTQ`, then `fasterq-dump --split-files --include-technical -e $THREADS` into `$FASTQ/<SRR>/`. `--include-technical` is there because the 10x barcode+UMI read can be stored as a "technical" read; `--split-files` writes one file per read.
 
 Caveats:
+- **Disk use is much larger than the download.** SRA is a compressed binary format; FASTQ is plain text with a header line per read and one quality character per base. For SRR31395150 the `.sra` is 8.4 GB and the two FASTQ are 45 GB + 73 GB (about 14x). `03` then makes gzipped copies (compressed FASTQ is typically a third or a quarter of the text size; not measured here), and Cell Ranger adds a BAM and its own work files. Per library, keep the `.sra`, use `CLEAN_FASTQ=1`, and process libraries one after another (`01` then `03` per SRR) instead of downloading all 16 first.
 - `fasterq-dump` needs scratch space of several times the FASTQ size and writes its temp files to the current directory by default; the script passes `-t $FASTQ/tmp` so they go to the big disk. If it stops with `disk-limit exeeded!` (error `rcTooBig` in `ncbi_error_report.txt`), the temp or output disk is too small or over quota: check `df -h` and your quota; `-x` (as the message suggests) shows the limits.
 - `prefetch` of one run (about 9 GB) took about 67 minutes on the server (2026-12-07).
 - ~7-10 GB per SRA file, ~140 GB total, and the FASTQs will need more space than the SRA files. Check disk space.

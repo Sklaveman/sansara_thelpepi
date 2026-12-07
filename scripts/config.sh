@@ -13,6 +13,7 @@ CR_REF="${CR_REF:-/projects/cdr3_common/reference/single_cell/human_GRCh38_ver_2
 GTF="${GTF:-$CR_REF/genes/genes.gtf}"
 CHEMISTRY="${CHEMISTRY:-ARC-v1}"               # shortcut: unverified for plain `cellranger count`, check 10x docs
 FORCE="${FORCE:-0}"                            # FORCE=1 redoes stages whose output already exists (otherwise they are skipped)
+CLEAN_FASTQ="${CLEAN_FASTQ:-1}"                # CLEAN_FASTQ=1: 03 deletes raw FASTQ after gzipping and gzipped FASTQ after Cell Ranger (the .sra stays)
 DRY_RUN="${DRY_RUN:-0}"                        # DRY_RUN=1 prints commands instead of running them
 
 # skip_if_done <label> <file...>: true (and says so) when every file exists and is non-empty, unless FORCE=1
