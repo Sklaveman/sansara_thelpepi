@@ -125,8 +125,8 @@ with loompy.connect(str(loomd / "merged.loom")) as ds:
 assert set(md["barcode"]) <= ids, "metadata barcodes not found in merged loom"
 
 # Snakemake workflow end to end: fake prefetch / fasterq-dump / cellranger (they copy the fixtures above), real velocyto and 04/06.
-# Needs snakemake (separate env: set SNAKEMAKE=/path/to/snakemake_env/bin/snakemake) and real velocyto; skipped otherwise.
-snk = os.environ.get("SNAKEMAKE") or shutil.which("snakemake")
+# Needs snakemake (installed in sansara_env) and real velocyto; skipped otherwise.
+snk = shutil.which("snakemake")
 if not (snk and REAL_LOOM):
     print("workflow test SKIPPED (needs snakemake and velocyto)")
 else:
@@ -151,6 +151,8 @@ else:
         r = subprocess.run([*base, *extra, "--", *targets], env=wenv, capture_output=True, text=True, stdin=subprocess.DEVNULL)
         assert r.returncode == 0, "snakemake failed:\n" + (r.stdout + r.stderr)[-3000:]
         return r.stdout + r.stderr
+    stage1 = snake("-n", targets=["libraries"])   # the library stage alone must not pull in any SANSARA job
+    assert "check_library" in stage1 and not any(r in stage1 for r in ("sansara_inputs", "merged_loom", "rule sansara")), "libraries target includes SANSARA jobs"
     snake("--cores", "4", "--resources", "downloads=1", "disk_gb=1000")
     big = proj / "big"
     for run in lib_map["Run"]:
@@ -160,7 +162,10 @@ else:
         assert not (big / f"fastq/{run}/{run}.sra").exists(), "temp .sra not removed"
         assert not list((big / f"fastq/{run}").rglob("*.fastq*")), "temp FASTQ not removed"
         assert not (big / f"cellranger/{run}/outs/per_sample_outs/{run}/cellsorted_sample_alignments.bam").exists(), "temp sorted BAM not removed"
-        assert (proj / f"results/{run}/benchmark_03_cellranger.tsv").exists()
+        assert (proj / f"results/{run}/benchmark_cellranger.tsv").exists()
+        for step in ("prefetch", "fasterq", "cellranger", "velocyto"):
+            assert (proj / f"log/{run}/{step}.log").exists(), f"missing log/{run}/{step}.log"
+        assert not list((proj / f"results/{run}").glob("*.log")), "logs belong in log/, not results/"
     for cond in ("rest", "act"):
         assert (proj / f"results/sansara_{cond}/metadata.csv").read_bytes() == (tmp / f"out_{cond}/metadata.csv").read_bytes()
     assert "Nothing to be done" in snake("-n"), "second run is not a no-op (temp files missing must not trigger reruns)"

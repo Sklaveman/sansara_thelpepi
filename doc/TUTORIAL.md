@@ -18,53 +18,105 @@ all libraries:
   sansara_inputs (rest, act; needs every check_library.ok) --+--> sansara (rest, act) --> results/sansara_<cond>/splice_aware_matrix.csv
 ```
 
-Files in `results/<SRR>/` (logs, `benchmark_*.tsv`, `check_library_<SRR>.txt`) and `results/sansara_<cond>/` stay in the repo; heavy data goes to `data_root` (default `/projects/splicing/th_multiome_GSE282266`): `fastq/`, `cellranger/<SRR>/`, `loom/`.
+The workflow is split by stage: `workflow/Snakefile` holds the shared settings, the tool check and the final target; `workflow/rules/library.smk` has the per-library rules (`sra`, `fastq`, `cellranger`, `barcodes`, `velocyto`, `check_library`); `workflow/rules/sansara.smk` has the SANSARA stage (`merged_loom`, `sansara_inputs`, `sansara`).
 
-## Setup (server)
+Log files go to `log/` (`log/<SRR>/{prefetch,fasterq,cellranger,velocyto}.log`, `log/sansara_<cond>.log`), not to `results/`. Benchmarks (`benchmark_<step>.tsv`) and `check_library_<SRR>.txt` go to `results/<SRR>/`; SANSARA inputs and output to `results/sansara_<cond>/`. All of these stay in the repo. Heavy data goes to `data_root` (default `/projects/splicing/th_multiome_GSE282266`): `fastq/`, `cellranger/<SRR>/`, `loom/`.
 
-1. Two envs. `sansara_env` holds every tool (`mamba env create -f envs/sansara_env_linux.yml`, then the velocyto build below). `snakemake_env` holds only Snakemake (`mamba env create -f envs/snakemake_env.yml`).
-2. Install Cell Ranger (unpack from 10x, put it on `PATH`), download the `refdata-gex-GRCh38-*` reference, clone https://github.com/EvgenEgorov/SANSARA next to this repo. Set `cr_ref` and `sansara_dir` in `config/config.yaml` if the defaults are wrong.
-3. Inside your `srun` session, activate `sansara_env` and call Snakemake by its full path. The rules' shell commands inherit `sansara_env`'s `PATH` (samtools, velocyto, sra-tools, python); the workflow checks at start that `prefetch`, `fasterq-dump`, `cellranger`, `samtools` and `velocyto` are on `PATH` and stops otherwise.
+## Setup
+
+One conda env, `sansara_env`, holds everything, Snakemake included.
+
+**New env** (Linux server; macOS: `envs/sansara_env_mac.yml`, then its install notes for velocyto):
 
 ```
+mamba env create -f envs/sansara_env_linux.yml
+```
+
+On the Ubuntu 20.04 server, rebuild velocyto afterwards (see "velocyto build on Linux" below).
+
+**Existing env without Snakemake** (what to do on the server now). Snakemake 7.32.4 is the version pinned in the yml, the one the solver picks with `python=3.9`. A dry-run solve left every conda pin unchanged; it added about 98 packages and downgraded `urllib3` 2.5.0 -> 1.26.19 (on the Mac the real install did exactly that). The pip packages (scvi-tools, velovi, velocyto) cannot be checked by a dry run, so look at the real diff first and keep a backup:
+
+```
+conda activate base
+conda env export -n sansara_env > ~/sansara_env_backup.yml
+mamba install -n sansara_env snakemake=7.32.4 --dry-run     # read: no python/numpy/pandas/scipy/scanpy/scvelo/pytorch/samtools change?
+mamba install -n sansara_env snakemake=7.32.4
 conda activate sansara_env
-SM=~/miniforge3/envs/snakemake_env/bin/snakemake      # path of the snakemake in snakemake_env
+snakemake --version                                          # 7.32.4
+pip check                                                    # see the note below
+python -c "import scanpy, scvelo, scvi, velovi, velocyto, loompy; print('ok')"
 ```
 
-Alternative, one env only: Snakemake can be installed into `sansara_env` itself. A dry-run solve of the Linux yml (conda part, linux-64, glibc 2.28) with `snakemake` added picks **Snakemake 7.32.4** (the version that fits python 3.9; I did not check why newer ones are excluded) and leaves every conda pin unchanged (python, numpy, pandas, scipy, scikit-learn, matplotlib, seaborn, scanpy, scvelo, anndata, pytorch, samtools, pysam, sra-tools, cython). Side effects: 98 more packages, `urllib3` 2.5.0 -> 1.26.19, and `h2`, `hpack`, `hyperframe`, `zstandard` removed. The pip packages (scvi-tools, velovi, velocyto) cannot be solved in a dry run, so their effect is unknown. The workflow passes its smoke test under both 7.32.4 and 9.27.2. On the server, look at the real diff first (`mamba install -n sansara_env snakemake=7.32.4 --dry-run`), save `conda env export -n sansara_env > sansara_env_backup.yml`, and run `pip check` afterwards. If you do this, call plain `snakemake` instead of `$SM`.
+`pip check` on the Mac afterwards listed `multiqc requires pyarrow` (already so before Snakemake) and three packages that are optional dependencies of Snakemake itself (`aioeasywebdav`, `peppy`, `veracitools`). None is used by this pipeline; all imports above worked.
 
-4. Local Mac: do not run the workflow for real (140 GB of downloads, hours of mapping). Use `python tests/smoke.py` or `-n`.
+Then:
+
+1. Install Cell Ranger (unpack from 10x, put it on `PATH`), download the `refdata-gex-GRCh38-*` reference, clone https://github.com/EvgenEgorov/SANSARA next to this repo. Set `cr_ref` and `sansara_dir` in `config/config.yaml` if the defaults are wrong.
+2. In your `srun` session, activate the env before running anything: `conda activate sansara_env`. Not just calling its python: the rules' shell commands need `samtools`, `velocyto`, `fasterq-dump` and `python` from the env on `PATH`. At start the workflow checks that `prefetch`, `fasterq-dump`, `cellranger`, `samtools` and `velocyto` are found and stops otherwise (not on a dry run `-n`).
+3. Local Mac: do not run the workflow for real (140 GB of downloads, hours of mapping). Use `python tests/smoke.py` or `snakemake -n`.
 
 ## Running
 
 Always from the repo root, always with `--rerun-triggers mtime`.
 
-Snakemake decides whether a job must run again by checking *triggers*. By default (Snakemake 7.8 and later) there are five: `mtime` (an output is missing or older than an input, like `make`), `input` (the set of input files changed since the last run), `params` (a rule parameter or config value changed), `code` (the rule's shell command or code text changed) and `software-env`. The last four compare against a record Snakemake keeps in `.snakemake/` of what it ran. With `--rerun-triggers mtime` only the first one is used. Why that matters here: a rerun of `cellranger` is 1.5 h per library, of `velocyto` 1.6 h, and with default triggers a small edit such as changing a comment inside the shell block, `threads` or `chemistry` would mark all 16 libraries of that rule as out of date. Also, library 1 was produced outside Snakemake, so it has no record at all; with `mtime` its files simply count as up to date as long as no input is newer. The price: with `mtime` Snakemake will **not** notice real changes you make, such as a different `--chemistry` or `--include-introns`. For those you must ask for the rerun yourself: `--forcerun cellranger` (and `--forcerun velocyto`, etc.). This explanation comes from the Snakemake docs as I know them; I have only tested the `mtime` behaviour on this workflow, not the default triggers.
+Snakemake decides whether a job must run again by checking *triggers*. By default there are five: `mtime` (an output is missing or older than an input, like `make`), `input` (the set of input files changed since the last run), `params` (a rule parameter or config value changed), `code` (the rule's shell command or code text changed) and `software-env`. The last four compare against a record Snakemake keeps in `.snakemake/` of what it ran. With `--rerun-triggers mtime` only the first one is used.
+
+Why that matters here: a rerun of `cellranger` is 1.5 h per library and of `velocyto` 1.6 h. With the default triggers a small edit, such as a comment inside a shell block, `threads` or `chemistry`, would mark all 16 libraries of that rule as out of date. Library 1 was also produced outside Snakemake, so it has no record at all; with `mtime` its files count as up to date as long as no input is newer. The price: Snakemake will **not** notice real changes you make, such as a different `--chemistry` or `--include-introns`. For those, ask for the rerun yourself: `--forcerun cellranger` (and `--forcerun velocyto`, and so on). Only the `mtime` behaviour was tested on this workflow, not the default triggers.
 
 ```
-$SM -n --rerun-triggers mtime                                  # dry run: lists jobs and why they would run
-$SM --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300 results/SRR31395150/check_library.ok
-$SM --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400 --keep-going     # all libraries + SANSARA
+snakemake -n --rerun-triggers mtime                                   # dry run of everything: lists jobs and why they would run
+snakemake results/SRR31395150/check_library.ok --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300   # one library
+snakemake all --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400 --keep-going                      # all libraries + SANSARA
 ```
+
+**Put the target first** (right after `snakemake`). `--rerun-triggers`, `--resources` and `--config` take several values, so a target written after them is swallowed as one of their values: `--resources downloads=1 disk_gb=300 results/x.ok` fails with `not enough values to unpack`, and `--rerun-triggers mtime libraries` with `invalid choice: 'libraries'`. Alternatively end the options with `--` and list the targets after it. No target means `all`.
+
+### Running the stages separately
+
+The workflow has two stages, each with its own target. SANSARA never starts unless you ask for it.
+
+| Stage | Target | What runs |
+|---|---|---|
+| 1. libraries (`rules/library.smk`) | `libraries` | all 16 libraries: download -> FASTQ -> Cell Ranger -> velocyto -> check. No SANSARA job. |
+| 1, one library | `results/<SRR>/check_library.ok` | the same for one library (plus the shared `barcodes` job) |
+| 2. SANSARA (`rules/sansara.smk`) | `all` | merged loom, both contrasts' inputs, SANSARA. Libraries that are done are skipped. |
+| 2, one contrast | `results/sansara_act/splice_aware_matrix.csv` | the same for `act` only (also `rest`) |
+| 2, inputs only | `results/sansara_rest/counts.mtx results/sansara_act/counts.mtx` | `merged_loom` is not needed for these, only `sansara_inputs` |
+
+```
+# stage 1 now, e.g. overnight in tmux
+snakemake libraries --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400 --keep-going
+
+# a few libraries only: list several targets
+snakemake results/SRR31395148/check_library.ok results/SRR31395146/check_library.ok --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400
+
+# later, stage 2: check the plan first, it should list only merged_loom, sansara_inputs, sansara (and all)
+snakemake all -n --rerun-triggers mtime
+snakemake all --cores 8 --rerun-triggers mtime
+```
+
+Stage 2 needs the `check_library.ok` flag of **all 16** libraries (they gate the inputs). If a library is unfinished or failed, `snakemake all` will start its jobs too: read the dry-run before running. Running stage 1 first and stage 2 later is safe because finished outputs count as up to date (with `mtime`), and nothing is re-downloaded: the deleted `temp()` files are not needed for jobs that are already done.
 
 - `--cores N`: total CPUs Snakemake may use at once; keep it within your `srun` allocation. Heavy jobs use `threads` from the config (8), so `--cores 16` runs two at a time.
 - `--resources downloads=1 disk_gb=N`: `sra` takes one `downloads`; `fastq` takes `disk_gb=160` (its peak disk use). With `disk_gb=300` at most one `fastq` job runs at a time, with 400 two. This only limits concurrent FASTQ conversions; it does not count BAMs or gzipped files waiting for Cell Ranger, so choose N with the free space in mind. Later rules have higher `priority`, so a started library is finished before a new one starts.
 - `--keep-going`: continue with other libraries when one fails.
-- Run it inside `tmux`/`nohup` so it survives a dropped connection. If it was killed, the next start may say the directory is locked: `$SM --unlock`.
-- Single targets: any file, e.g. `$SM ... results/SRR31395148/check_library.ok` for one library, `.../loom/merged.loom`, `results/sansara_act/splice_aware_matrix.csv`.
-- `--forcerun <rule>` redoes one rule. If `th_metadata.csv` or `library_map.csv` really change, use `--forcerun barcodes velocyto` (barcode lists and the GTF are `ancient()` inputs of velocyto, so touching them does not trigger a rerun).
+- Run it inside `tmux` or with `nohup` so it survives a dropped connection. If it was killed, the next start may say the directory is locked: `snakemake --unlock`.
+- Targets: a stage (`libraries`, `all`) or any output file, e.g. `results/SRR31395148/check_library.ok`, `<data_root>/loom/merged.loom`, `results/sansara_act/splice_aware_matrix.csv`; see the table below. No target means `all`.
+- `--forcerun <rule>` redoes one rule. If `th_metadata.csv` or `library_map.csv` really change, use `--forcerun barcodes velocyto` (barcode lists and the GTF are `ancient()` inputs of velocyto, so merely rewriting them does not trigger a rerun).
 
-### Testing on the first library (already finished before the workflow existed)
+### First test: the finished library 1
 
-SRR31395150 was run with the old scripts and cleaned, so its BAM, matrices and loom exist but its `.sra`, FASTQ and the `cellsorted` BAM do not. That is fine: missing `temp()` files are not needed while their downstream outputs exist. Check first:
+SRR31395150 was run with the earlier bash scripts and cleaned, so its BAM, matrices and loom exist but its `.sra`, FASTQ and `cellsorted` BAM do not. That is fine: missing `temp()` files are not needed while their downstream outputs exist. Check first:
 
 ```
-$SM -n --rerun-triggers mtime results/SRR31395150/check_library.ok
+snakemake results/SRR31395150/check_library.ok -n --rerun-triggers mtime
 ```
 
-Expected jobs: `barcodes` (writes all 16 lists, content of the first unchanged) and `check_library`. Nothing for `sra`, `fastq`, `cellranger` or `velocyto`. If it lists `velocyto` or `cellranger` anyway, read the printed `reason:` and do not run; a file is probably older than one of its inputs (mtime), which `$SM --touch ... <target>` can fix after you have looked at it. Then run the real command; it should reproduce `check_library_SRR31395150.txt` with 0 FAIL.
+Expected jobs: `barcodes` (writes all 16 lists; the content for the first is unchanged) and `check_library`. Nothing for `sra`, `fastq`, `cellranger` or `velocyto`. If it lists `velocyto` or `cellranger` anyway, do not run it: read the printed `reason:` lines. A file is probably older than one of its inputs; once you understand why, `snakemake <target> --touch --rerun-triggers mtime` marks the existing outputs as up to date without running anything. Then run the real command; it should reproduce `check_library_SRR31395150.txt` with 0 FAIL.
 
-For a library with nothing done, the first real test is a full run of one library: `$SM --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300 results/SRR31395148/check_library.ok`. Its `benchmark_*.tsv` files give time and peak memory per step.
+### Second test: one fresh library
+
+`snakemake results/SRR31395148/check_library.ok --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300`. Its `results/SRR31395148/benchmark_*.tsv` files then give time and peak memory (`max_rss`) per step, which are not known yet.
 
 ## Settings (`config/config.yaml`)
 
@@ -103,9 +155,9 @@ run from inside `data_root/cellranger`. This is where barcode matching and UMI d
 
 - `--create-bam=true` must be explicit in Cell Ranger 11. The BAM is **never filtered or deleted**.
 - `--include-introns=true`: the data are nuclei (authors used cellranger-arc 2.0.2).
-- Measured for SRR31395150: 1 h 30 min including gzip, `outs` 25 GB with the velocyto copy (BAM 11 GB), everything else under 1 GB.
-- A killed run leaves `data_root/cellranger/<SRR>`; Cell Ranger decides whether it can resume it. Look at its message, delete the folder if it refuses.
-- Memory use is not known yet: read `benchmark_03_cellranger.tsv` (`max_rss`) after the first run.
+- Measured for SRR31395150: 1 h 30 min including gzip; `outs` 25 GB including the velocyto copy (BAM 11 GB), everything else under 1 GB.
+- A killed run leaves `data_root/cellranger/<SRR>`; Cell Ranger decides whether it can resume it. Read its message, delete the folder if it refuses.
+- Memory use is not known yet: read `results/<SRR>/benchmark_cellranger.tsv` (`max_rss`); the Cell Ranger output is in `log/<SRR>/cellranger.log` after the first run.
 
 ### `barcodes`
 
@@ -154,10 +206,11 @@ Per library only the working set stays: Cell Ranger BAM (+ index, about 11 GB fo
 ## Testing locally
 
 ```
-SNAKEMAKE=~/miniforge3/envs/snakemake_env/bin/snakemake python tests/smoke.py
+conda activate sansara_env
+python tests/smoke.py
 ```
 
-About 2 minutes, with `sansara_env` activated. It builds a synthetic dataset (fake `th_metadata`, `library_map`, Cell Ranger matrices, tiny BAMs), runs `select_runs.py`, `barcodes.py`, real `velocyto run` and `make_sansara_inputs.py` and checks the outputs (barcode counts, no Donor0 cells, metadata barcodes in the merged loom, a wrong `library_map` is rejected). Then it runs the whole Snakemake workflow on 16 fake libraries with fake `prefetch`, `fasterq-dump` and `cellranger` (they copy the fixtures), real velocyto, and checks that temp files are gone, outputs match the direct run, a second run is a no-op (also after touching the barcode lists) and the SANSARA rule resolves. Without `snakemake` or velocyto the workflow part is skipped. It prints `SMOKE OK <tmp dir>`.
+About 2 minutes. It builds a synthetic dataset (fake `th_metadata`, `library_map`, Cell Ranger matrices, tiny BAMs), runs `select_runs.py`, `barcodes.py`, real `velocyto run` and `make_sansara_inputs.py` and checks the outputs (barcode counts, no Donor0 cells, metadata barcodes in the merged loom, a wrong `library_map` is rejected). Then it runs the whole Snakemake workflow on 16 fake libraries with fake `prefetch`, `fasterq-dump` and `cellranger` (they copy the fixtures), real velocyto, and checks that temp files are gone, outputs match the direct run, a second run is a no-op (also after touching the barcode lists) and the SANSARA rule resolves. Without `snakemake` or velocyto the workflow part is skipped. It prints `SMOKE OK <tmp dir>`.
 
 Not covered: real downloads, Cell Ranger, real data sizes, SANSARA itself (tested once separately on a synthetic 300-cell object).
 
@@ -182,8 +235,9 @@ Without fast-math the compiled helper routines are slightly slower; `velocyto ru
 | Symptom | Likely cause |
 |---|---|
 | `not on PATH: [...]` at start | `sansara_env` not activated in this shell, or Cell Ranger not on `PATH` |
-| `$SM -n` lists `cellranger` or `velocyto` for a finished library | a file is older than an input (mtime); read the `reason:` lines before running anything |
-| `Directory cannot be locked` | an earlier Snakemake run was killed: `$SM --unlock` |
+| `snakemake: command not found` | `sansara_env` not activated, or Snakemake not installed in it yet (see Setup) |
+| `snakemake -n` lists `cellranger` or `velocyto` for a finished library | a file is older than an input (mtime); read the `reason:` lines before running anything |
+| `Directory cannot be locked` | an earlier Snakemake run was killed: `snakemake --unlock` |
 | `fasterq-dump`: `disk-limit exeeded!` | temp/output disk too small or over quota; check `df -h`, quota |
 | `import velocyto`: `undefined symbol: __log10_finite` / `__sqrt_finite` | pip build with `-ffast-math` on glibc >= 2.31; rebuild as above |
 | `velocyto: [Errno 2] ... 'samtools'` | env not activated; `samtools` not on `PATH` |
