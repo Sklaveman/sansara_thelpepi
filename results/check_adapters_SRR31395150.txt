@@ -1,0 +1,68 @@
+report: /home/adakhnovets/sansara_thelpepi/results/check_adapters_SRR31395150.txt   Ср 09 дек 2026 16:09:23 MSK
+== 1. FastQC on the first 1000000 spots of the cDNA read (_2, 90 bp)
+Read 1000000 spots for /projects/splicing/th_multiome_GSE282266/fastq/SRR31395150/SRR31395150.sra
+Written 1000000 spots for /projects/splicing/th_multiome_GSE282266/fastq/SRR31395150/SRR31395150.sra
+Started analysis of SRR31395150_2.fastq
+Approx 5% complete for SRR31395150_2.fastq
+Approx 10% complete for SRR31395150_2.fastq
+Approx 15% complete for SRR31395150_2.fastq
+Approx 20% complete for SRR31395150_2.fastq
+Approx 25% complete for SRR31395150_2.fastq
+Approx 30% complete for SRR31395150_2.fastq
+Approx 35% complete for SRR31395150_2.fastq
+Approx 40% complete for SRR31395150_2.fastq
+Approx 45% complete for SRR31395150_2.fastq
+Approx 50% complete for SRR31395150_2.fastq
+Approx 55% complete for SRR31395150_2.fastq
+Approx 60% complete for SRR31395150_2.fastq
+Approx 65% complete for SRR31395150_2.fastq
+Approx 70% complete for SRR31395150_2.fastq
+Approx 75% complete for SRR31395150_2.fastq
+Approx 80% complete for SRR31395150_2.fastq
+Approx 85% complete for SRR31395150_2.fastq
+Approx 90% complete for SRR31395150_2.fastq
+Approx 95% complete for SRR31395150_2.fastq
+Analysis complete for SRR31395150_2.fastq
+-- FastQC module verdicts (PASS/WARN/FAIL)
+PASS	Basic Statistics	SRR31395150_2.fastq
+PASS	Per base sequence quality	SRR31395150_2.fastq
+PASS	Per tile sequence quality	SRR31395150_2.fastq
+PASS	Per sequence quality scores	SRR31395150_2.fastq
+WARN	Per base sequence content	SRR31395150_2.fastq
+PASS	Per sequence GC content	SRR31395150_2.fastq
+PASS	Per base N content	SRR31395150_2.fastq
+PASS	Sequence Length Distribution	SRR31395150_2.fastq
+PASS	Sequence Duplication Levels	SRR31395150_2.fastq
+WARN	Overrepresented sequences	SRR31395150_2.fastq
+PASS	Adapter Content	SRR31395150_2.fastq
+-- adapter content: column names, then the last row = highest cumulative % of reads with each adapter
+#Position	Illumina Universal Adapter	Illumina Small RNA 3' Adapter	Illumina Small RNA 5' Adapter	Nextera Transposase Sequence	PolyA	PolyG
+78-79	0.011550000000000001	0.0	0.0	8.0E-4	3.35175	1.47865
+-- overrepresented sequences (top rows)
+>>Overrepresented sequences	warn
+#Sequence	Count	Percentage	Possible Source
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG	6191	0.62	No Hit
+AAGCAGTGGTATCAACGCAGAGTACATGGGAAAAAAAAAAAAAAAAAAAA	2342	0.23	Clontech SMARTer II A Oligonucleotide (100% over 25bp)
+>>END_MODULE
+== 2. soft-clipping in the Cell Ranger BAM (random 0.001 of aligned reads; reads the whole BAM, takes minutes)
+reads sampled: 215544
+reads with any soft clip: 8.6%; 3-prime clip >=10 bases: 1.3%; 5-prime clip >=10 bases: 4.4%
+mean clipped bases per read: 1.59; MAPQ 255 (unique): 95.8%
+3-prime clip length bins (reads): 40+=269 1-9=4139 20-39=1245 10-19=1218 0=208673
+region (RE tag, E=exon N=intron I=intergenic): N=60.7% E=30.6% I=8.7%
+top first-12-bases of clipped 3-prime ends (forward reads): count, sequence
+202 AAAAAAAAAAAA
+15 ACAAAAAAAAAA
+7 ATAAAAAAAAAA
+6 AGAAAAAAAAAA
+5 GGGGGGGGGGGG
+5 GAAAAAAAAAAA
+5 CAAAAAAAAAAA
+5 ACCAAAAAAAAA
+4 TCAAAAAAAAAA
+4 ATCAAAAAAAAA
+Read it: a clipped-sequence list led by one sequence that looks like an adapter (e.g. AGATCGGAAGAG, CTGTCTCTTATA) means adapter read-through;
+poly-A (AAAAAAAAAAAA) or a 10x template-switch sequence at the clipped end is expected library chemistry, not a reason to trim.
+No 3-prime clip >= 10 bases in more than a few % of reads, and FastQC adapter content ~0%, means no trimming is needed.
+Send back: /home/adakhnovets/sansara_thelpepi/results/check_adapters_SRR31395150.txt
+[time] check_adapters.sh finished in 0h 01m 51s (exit 0)
