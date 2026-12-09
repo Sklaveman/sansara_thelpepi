@@ -26,34 +26,14 @@ Log files go to `log/` (`log/<SRR>/{prefetch,fasterq,cellranger,velocyto}.log`, 
 
 One conda env, `sansara_env`, holds everything, Snakemake included.
 
-**New env** (Linux server; macOS: `envs/sansara_env_mac.yml`, then its install notes for velocyto):
-
 ```
 mamba env create -f envs/sansara_env_linux.yml
 ```
-
-On the Ubuntu 20.04 server, rebuild velocyto afterwards (see "velocyto build on Linux" below).
-
-**Existing env without Snakemake** (what to do on the server now). Snakemake 7.32.4 is the version pinned in the yml, the one the solver picks with `python=3.9`. A dry-run solve left every conda pin unchanged; it added about 98 packages and downgraded `urllib3` 2.5.0 -> 1.26.19 (on the Mac the real install did exactly that). The pip packages (scvi-tools, velovi, velocyto) cannot be checked by a dry run, so look at the real diff first and keep a backup:
-
-```
-conda activate base
-conda env export -n sansara_env > ~/sansara_env_backup.yml
-mamba install -n sansara_env snakemake=7.32.4 --dry-run     # read: no python/numpy/pandas/scipy/scanpy/scvelo/pytorch/samtools change?
-mamba install -n sansara_env snakemake=7.32.4
-conda activate sansara_env
-snakemake --version                                          # 7.32.4
-pip check                                                    # see the note below
-python -c "import scanpy, scvelo, scvi, velovi, velocyto, loompy; print('ok')"
-```
-
-`pip check` on the Mac afterwards listed `multiqc requires pyarrow` (already so before Snakemake) and three packages that are optional dependencies of Snakemake itself (`aioeasywebdav`, `peppy`, `veracitools`). None is used by this pipeline; all imports above worked.
 
 Then:
 
 1. Install Cell Ranger (unpack from 10x, put it on `PATH`), download the `refdata-gex-GRCh38-*` reference, clone https://github.com/EvgenEgorov/SANSARA next to this repo. Set `cr_ref` and `sansara_dir` in `config/config.yaml` if the defaults are wrong.
 2. In your `srun` session, activate the env before running anything: `conda activate sansara_env`. Not just calling its python: the rules' shell commands need `samtools`, `velocyto`, `fasterq-dump` and `python` from the env on `PATH`. At start the workflow checks that `prefetch`, `fasterq-dump`, `cellranger`, `samtools` and `velocyto` are found and stops otherwise (not on a dry run `-n`).
-3. Local Mac: do not run the workflow for real (140 GB of downloads, hours of mapping). Use `python tests/smoke.py` or `snakemake -n`.
 
 ## Running
 
