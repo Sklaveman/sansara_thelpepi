@@ -3,7 +3,7 @@
 [PASS] filtered barcodes: /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395150/outs/filtered_feature_bc_matrix/barcodes.tsv.gz (0.0 MB)
 [PASS] filtered matrix: /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395150/outs/filtered_feature_bc_matrix/matrix.mtx.gz (55.0 MB)
 [PASS] loom: /projects/splicing/th_multiome_GSE282266/loom/SRR31395150.loom (63.0 MB)
-[PASS] author barcode list: /home/adakhnovets/sansara_thelpepi/data/barcodes/SRR31395150.tsv (0.1 MB)
+[PASS] author barcode list: data/barcodes/SRR31395150.tsv (0.1 MB)
        authors' cells: 3725; Cell Ranger filtered cells: 6356
 [PASS] authors' cells found among Cell Ranger cells: 100.0% (PASS >= 90%, WARN >= 50%)
        Cell Ranger cells not in the authors' list: 2631 (expected: Donor0, doublets, cells the authors removed)
