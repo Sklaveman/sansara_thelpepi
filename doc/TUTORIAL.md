@@ -196,6 +196,19 @@ It checks that the BAM (+ index), filtered matrix, loom and author barcode list 
 
 Skipping: `01`, `03` and `05` skip runs whose output already exists, so re-running the same command after a crash or for more runs is safe. The check is only "output file exists and is non-empty", so a half-written file from a killed job is not detected: delete it or use `FORCE=1`. A half-finished `cellranger count` folder has no BAM and is not skipped; `cellranger` itself then refuses or resumes depending on the state of that folder, so look at its message.
 
+## Adapter and alignment check (`check_adapters.sh`)
+
+Is trimming needed? For one finished library:
+
+```
+scripts/check_adapters.sh SRR31395150          # DRY_RUN=1 to preview; ONLY=fastqc or ONLY=bam for one part
+```
+
+1. FastQC on the first `N_SPOTS` (default 1,000,000) spots of the cDNA read, read from the `.sra` (no big FASTQ needed): module verdicts, adapter content, overrepresented sequences. FastQC's built-in adapter list does not know the 10x sequences, so a clean result there is only a partial answer.
+2. Soft-clipping in the Cell Ranger BAM on a random `SAMPLE` fraction (default 0.001) of aligned reads: share of reads with 3'/5' clips of 10 or more bases, a histogram of 3' clip lengths, and the most common first 12 bases of clipped 3' ends (forward-strand reads). Reading the whole BAM takes minutes.
+
+Report: `results/check_adapters_<SRR>.txt` (FastQC files in `results/fastqc_<SRR>/`). One dominant adapter-like clipped sequence or high FastQC adapter content would mean trimming is worth considering; poly-A or template-switch sequence at clipped ends is normal for 10x libraries. No thresholds from 10x are built in: read the numbers.
+
 ## Pre-flight check on the server (`check_cellranger.sh`)
 
 Run this once after installing Cell Ranger and before the first real run. It answers the open questions in one go: does this Cell Ranger accept the reference, does the SRA FASTQ contain the 28 bp barcode+UMI read, and does `--chemistry ARC-v1` work.

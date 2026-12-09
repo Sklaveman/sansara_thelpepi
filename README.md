@@ -32,6 +32,7 @@ Barcode matching and UMI deduplication happen inside `cellranger count`. BAM fil
 | `scripts/06_make_sansara_inputs.py` | `counts.mtx`, `gene_names.csv`, `metadata.csv` per contrast, plus `merged.loom` |
 | `scripts/07_run_sansara.sh` | run SANSARA; extra arguments are passed to it |
 | `scripts/check_library.py` | validate the full-run results of one library (run after `05`) |
+| `scripts/check_adapters.sh` | FastQC on the cDNA read and soft-clipping in the BAM (is adapter trimming needed?) |
 | `scripts/config.sh` | shared settings (paths, threads, `CR_REF`, `DRY_RUN`), overridable via environment variables |
 
 Full usage, every flag and caveats: **[`doc/TUTORIAL.md`](doc/TUTORIAL.md)**.
