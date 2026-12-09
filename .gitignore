@@ -3,6 +3,7 @@
 CLAUDE.md
 
 # other unrelated folders
+.vscode/
 fig/
 eval/
 biblio/
