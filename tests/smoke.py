@@ -20,7 +20,7 @@ def py(script, *args):
 
 # 00: real SraRunTable -> 16 RNA runs, no ATAC/ChIP
 (meta / "SraRunTable.csv").write_bytes((root / "data/metadata/SraRunTable.csv").read_bytes())
-py("00_select_runs.py", "--meta", meta)
+py("select_runs.py", "--meta", meta)
 runs = pd.read_csv(meta / "rna_runs.csv")
 assert len(runs) == 16 and set(runs["Run"]).isdisjoint({"SRR31395119", "SRR36097050"})
 
@@ -61,7 +61,7 @@ for run, n in zip(lib_map["Run"], lib_map["library_index"]):
                   {"CellID": np.array([f"{run}:{c.removesuffix('-1')}x" for c in cells])})
 
 # 04
-py("04_barcodes.py", "--meta", meta, "--out", tmp / "bc")
+py("barcodes.py", "--meta", meta, "--out", tmp / "bc")
 
 # real velocyto on tiny synthetic BAMs (replaces the fake looms) when velocyto + samtools are installed
 import shutil
@@ -104,14 +104,14 @@ assert total == len(th), (total, len(th))
 # 04 must refuse a wrong mapping (swap two libraries with different timepoints)
 bad = lib_map.copy(); bad.loc[[0, 1], "library_index"] = bad.loc[[1, 0], "library_index"].values
 bad.to_csv(meta / "library_map.csv", index=False)
-r = subprocess.run([sys.executable, str(S / "04_barcodes.py"), "--meta", str(meta), "--out", str(tmp / "bc2")], capture_output=True)
+r = subprocess.run([sys.executable, str(S / "barcodes.py"), "--meta", str(meta), "--out", str(tmp / "bc2")], capture_output=True)
 assert r.returncode != 0, "04 accepted a timepoint-mismatched library_map"
 lib_map.to_csv(meta / "library_map.csv", index=False)
 
 # 06 for both contrasts
 for cond in ("rest", "act"):
     out = tmp / f"out_{cond}"
-    py("06_make_sansara_inputs.py", "--cond", cond, "--meta", meta, "--cr-out", cr, "--loom-dir", loomd, "--out", out)
+    py("make_sansara_inputs.py", "--cond", cond, "--meta", meta, "--cr-out", cr, "--loom-dir", loomd, "--out", out)
     md = pd.read_csv(out / "metadata.csv")
     X = io.mmread(out / "counts.mtx")
     names = (out / "gene_names.csv").read_text().split()
@@ -124,17 +124,48 @@ with loompy.connect(str(loomd / "merged.loom")) as ds:
     ids = set(ds.ca.CellID)
 assert set(md["barcode"]) <= ids, "metadata barcodes not found in merged loom"
 
-# shell stages: syntax + dry run
-for sh in sorted(S.glob("*.sh")):
-    subprocess.run(["bash", "-n", str(sh)], check=True)
-env = {**os.environ, "DRY_RUN": "1", "ROOT": str(tmp), "DATA_ROOT": str(tmp / "data"), "RUNS": str(meta / "rna_runs.txt"), "CR_REF": "/ref", "BARCODES": str(tmp / "bc"), "SANSARA_DIR": "/sansara"}
-for sh, args in [("01_download.sh", []), ("02_qc.sh", []), ("03_cellranger.sh", ["SRR31395120"]), ("05_velocyto.sh", ["SRR31395120"]), ("07_run_sansara.sh", [str(tmp / "out_act")])]:
-    o = subprocess.run(["bash", str(S / sh), *args], env=env, check=True, capture_output=True, text=True).stdout
-    assert "+ " in o, f"{sh} printed no commands"
-# 07 passes extra flags through, with and without an explicit loom
-for args, loom in ((["--n-top-genes", "3000"], "merged.loom"), (["my.loom", "--n-pcs", "20"], "my.loom")):
-    o = subprocess.run(["bash", str(S / "07_run_sansara.sh"), str(tmp / "out_act"), *args], env=env, check=True, capture_output=True, text=True).stdout
-    o = "\n".join(l for l in o.splitlines() if not l.startswith("[time]"))  # trailing timing line
-    assert f"--loom-file {loom}" in o or f"/{loom} " in o, o
-    assert o.strip().endswith(" ".join(a for a in args if a != "my.loom")), o
+# Snakemake workflow end to end: fake prefetch / fasterq-dump / cellranger (they copy the fixtures above), real velocyto and 04/06.
+# Needs snakemake (separate env: set SNAKEMAKE=/path/to/snakemake_env/bin/snakemake) and real velocyto; skipped otherwise.
+snk = os.environ.get("SNAKEMAKE") or shutil.which("snakemake")
+if not (snk and REAL_LOOM):
+    print("workflow test SKIPPED (needs snakemake and velocyto)")
+else:
+    proj, bindir = tmp / "proj", tmp / "bin"
+    bindir.mkdir(); (proj / "data").mkdir(parents=True); (tmp / "ref/genes").mkdir(parents=True)
+    shutil.copytree(meta, proj / "data/metadata"); shutil.copy(tmp / "genes.gtf", tmp / "ref/genes/genes.gtf")
+    fakes = {
+        "prefetch": 'mkdir -p "$3/$1"; echo sra > "$3/$1/$1.sra"',
+        "fasterq-dump": 'srr=$(basename "$1"); for r in 1 2; do printf "@r\\nACGT\\n+\\nIIII\\n" > "$3/${srr}_$r.fastq"; done',
+        "cellranger": ('for a; do case $a in --id=*) id=${a#--id=};; esac; done; s=$id/outs/per_sample_outs/$id; mkdir -p $s\n'
+                       'cp "$FIX/$id.bam" $s/sample_alignments.bam; cp "$FIX/$id.bam.bai" $s/sample_alignments.bam.bai\n'
+                       'printf "Category,Library Type,Grouped By,Group Name,Metric Name,Metric Value\\nCells,Gene Expression,,,Cells,10\\n" > $s/metrics_summary.csv\n'
+                       'cp -r "$FIX/cr/$id/outs/filtered_feature_bc_matrix" $id/outs/'),
+    }
+    for name, body in fakes.items():
+        (bindir / name).write_text("#!/bin/bash\nset -e\n" + body + "\n"); (bindir / name).chmod(0o755)
+    wenv = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "FIX": str(tmp)}
+    base = [snk, "-d", str(proj), "-s", str(root / "workflow/Snakefile"), "--rerun-triggers", "mtime", "--config",
+            f"data_root={proj / 'big'}", f"cr_ref={tmp / 'ref'}", "threads=1"]
+    targets = [str(proj / "big/loom/merged.loom"), "results/sansara_rest/counts.mtx", "results/sansara_act/counts.mtx"]
+    def snake(*extra, targets=targets):
+        r = subprocess.run([*base, *extra, "--", *targets], env=wenv, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        assert r.returncode == 0, "snakemake failed:\n" + (r.stdout + r.stderr)[-3000:]
+        return r.stdout + r.stderr
+    snake("--cores", "4", "--resources", "downloads=1", "disk_gb=1000")
+    big = proj / "big"
+    for run in lib_map["Run"]:
+        assert (big / f"cellranger/{run}/outs/per_sample_outs/{run}/sample_alignments.bam").exists()
+        assert (big / f"loom/{run}.loom").exists() and (proj / f"results/{run}/check_library.ok").exists()
+        assert (proj / f"results/{run}/check_library_{run}.txt").exists()
+        assert not (big / f"fastq/{run}/{run}.sra").exists(), "temp .sra not removed"
+        assert not list((big / f"fastq/{run}").rglob("*.fastq*")), "temp FASTQ not removed"
+        assert not (big / f"cellranger/{run}/outs/per_sample_outs/{run}/cellsorted_sample_alignments.bam").exists(), "temp sorted BAM not removed"
+        assert (proj / f"results/{run}/benchmark_03_cellranger.tsv").exists()
+    for cond in ("rest", "act"):
+        assert (proj / f"results/sansara_{cond}/metadata.csv").read_bytes() == (tmp / f"out_{cond}/metadata.csv").read_bytes()
+    assert "Nothing to be done" in snake("-n"), "second run is not a no-op (temp files missing must not trigger reruns)"
+    for f in (proj / "data/barcodes").glob("*.tsv"): f.touch()   # newer barcode lists must not trigger velocyto reruns
+    assert "Nothing to be done" in snake("-n"), "touching barcode lists triggers reruns"
+    snake("-n", targets=["results/sansara_rest/splice_aware_matrix.csv"])   # the SANSARA rule resolves (not run: no SANSARA locally)
+    print("snakemake workflow OK")
 print("SMOKE OK", tmp)

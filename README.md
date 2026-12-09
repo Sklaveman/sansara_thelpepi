@@ -14,59 +14,56 @@ Pipeline that computes **splice-aware gene expression matrices (saGEX)** with [S
 
 ## Pipeline
 
+A Snakemake workflow (`workflow/Snakefile`, settings in `config/config.yaml`):
+
 ```
-00 select RNA runs -> 01 download (SRA) -> 02 QC -> 03 cellranger count (BAMs kept)
- -> 04 per-run cell lists (from th_metadata) -> 05 velocyto -> 06 SANSARA inputs (+ merged loom) -> 07 SANSARA
+per library:  sra (prefetch) -> fastq (fasterq-dump, gzip) -> cellranger count (BAM kept) -> velocyto -> check_library
+all libraries: barcodes (from th_metadata) -> merged_loom + sansara_inputs (rest, act) -> sansara (rest, act)
 ```
 
-Barcode matching and UMI deduplication happen inside `cellranger count`. BAM files are never filtered or deleted; cells are selected only through the barcode lists given to velocyto.
+Barcode matching and UMI deduplication happen inside `cellranger count`. BAM files are never filtered or deleted; cells are selected only through the barcode lists given to velocyto. The `.sra`, FASTQ and velocyto's sorted BAM are `temp()` and deleted after use, leaving about 12 GB per library.
 
-| Script | Purpose |
+| Path | Purpose |
 |---|---|
-| `scripts/00_select_runs.py` | keep the 16 RNA-Seq runs from `SraRunTable.csv` |
-| `scripts/01_download.sh` | `prefetch` + `fasterq-dump` |
-| `scripts/02_qc.sh` | FastQC + MultiQC |
-| `scripts/03_cellranger.sh` | `cellranger count` per run |
-| `scripts/04_barcodes.py` | per-run barcode lists from `th_metadata.csv` |
-| `scripts/05_velocyto.sh` | `velocyto run` per run |
-| `scripts/06_make_sansara_inputs.py` | `counts.mtx`, `gene_names.csv`, `metadata.csv` per contrast, plus `merged.loom` |
-| `scripts/07_run_sansara.sh` | run SANSARA; extra arguments are passed to it |
-| `scripts/check_library.py` | validate the full-run results of one library (run after `05`) |
-| `scripts/check_adapters.sh` | FastQC on the cDNA read and soft-clipping in the BAM (is adapter trimming needed?) |
-| `scripts/config.sh` | shared settings (paths, threads, `CR_REF`, `DRY_RUN`), overridable via environment variables |
+| `workflow/Snakefile` | all stages as rules, with `temp()`, `benchmark:` and resource limits |
+| `config/config.yaml` | `data_root`, `cr_ref`, `chemistry`, `sansara_dir`, `sansara_args`, `threads` |
+| `scripts/select_runs.py` | keep the 16 RNA-Seq runs from `SraRunTable.csv` (run once) |
+| `scripts/barcodes.py` | per-run barcode lists from `th_metadata.csv` |
+| `scripts/make_sansara_inputs.py` | `counts.mtx`, `gene_names.csv`, `metadata.csv` per contrast, and `merged.loom` |
+| `scripts/check_library.py` | validate the results of one library |
+| `scripts/check_adapters.sh` | standalone: FastQC on the cDNA read and soft-clipping in the BAM (is trimming needed?) |
 
-Full usage, every flag and caveats: **[`doc/TUTORIAL.md`](doc/TUTORIAL.md)**.
+Full usage, settings and caveats: **[`doc/TUTORIAL.md`](doc/TUTORIAL.md)**.
 
 ## Quick start
 
 ```bash
-# environment: Linux server
-conda env create -f envs/sansara_env_linux.yml     # (macOS: envs/sansara_env.yml)
-conda activate sansara_env                          # activate, don't just call its python: velocyto needs samtools on PATH
+# environments: Linux server (macOS: envs/sansara_env_mac.yml)
+mamba env create -f envs/sansara_env_linux.yml     # all tools
+mamba env create -f envs/snakemake_env.yml         # Snakemake only
+conda activate sansara_env                         # activate it: the rules use its samtools, velocyto, sra-tools
+SM=~/miniforge3/envs/snakemake_env/bin/snakemake
 
-# not conda-installable, needed on the server: Cell Ranger, a refdata-gex-GRCh38 reference, a clone of SANSARA
-export CR_REF=/path/to/refdata-gex-GRCh38-...
-export SANSARA_DIR=/path/to/SANSARA
+# not conda-installable: Cell Ranger (on PATH), a refdata-gex-GRCh38 reference, a clone of SANSARA -> set cr_ref / sansara_dir in config/config.yaml
 
-python tests/smoke.py                               # ~100 s, no downloads: synthetic data through the Python scripts and velocyto
-
-python scripts/00_select_runs.py
-DRY_RUN=1 scripts/01_download.sh SRR31395150        # preview a stage; drop DRY_RUN to run it. Try one run first.
+SNAKEMAKE=$SM python tests/smoke.py                # ~2 min, no downloads: synthetic data through the whole workflow
+$SM -n --rerun-triggers mtime                      # dry run
+$SM --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300 results/SRR31395150/check_library.ok   # try one library first
 ```
 
-The rest of the run order is in the tutorial.
+The rest is in the tutorial.
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
-| `scripts/` | pipeline scripts |
-| `tests/smoke.py` | local smoke test (synthetic fixtures, real velocyto on tiny BAMs, dry runs of the shell stages) |
-| `envs/` | conda environments (`sansara_env.yml` for macOS, `sansara_env_linux.yml` for Linux) |
+| `workflow/`, `config/`, `scripts/` | the Snakemake workflow, its settings, the Python scripts it calls |
+| `tests/smoke.py` | local smoke test (synthetic fixtures, real velocyto on tiny BAMs, the whole workflow with fake download and Cell Ranger tools) |
+| `envs/` | conda environments (`sansara_env_mac.yml`, `sansara_env_linux.yml`, and `snakemake_env.yml` for Snakemake only) |
 | `data/metadata/` | `SraRunTable.csv`, `SRR_Acc_List.txt` (also lists ATAC/ChIP runs, do not use directly), `th_metadata.csv`, `library_map.csv` (SRR to library index, from GEO sample titles), `rna_runs.{csv,txt}` |
-| `data/barcodes/` | per-run cell lists from `04`, git-ignored |
-| `$DATA_ROOT/{fastq,cellranger,loom}` | heavy data, outside the repo; `DATA_ROOT` defaults to `/projects/splicing/th_multiome_GSE282266` (`scripts/config.sh`) |
-| `results/` | pipeline outputs (QC, SANSARA inputs and saGEX), git-ignored |
+| `data/barcodes/` | per-run cell lists from `barcodes.py`, git-ignored |
+| `<data_root>/{fastq,cellranger,loom}` | heavy data, outside the repo; `data_root` defaults to `/projects/splicing/th_multiome_GSE282266` (`config/config.yaml`) |
+| `results/<SRR>/` | per-library logs, benchmarks, check reports; `results/sansara_{rest,act}/` hold the SANSARA inputs and saGEX |
 | `biblio/` | the data article |
 | `doc/` | `TUTORIAL.md` |
 | `fig/`, `eval/` | placeholders, currently empty |
@@ -74,10 +71,10 @@ The rest of the run order is in the tutorial.
 
 ## Status
 
-Developed on a laptop; **the full pipeline has not been run on the real data yet**. Tested so far: the Python scripts and velocyto on synthetic data (`tests/smoke.py`); SANSARA end to end on a small synthetic object; and, on the server with `scripts/check_cellranger.sh`, the download of a 5M-spot subset, Cell Ranger 11.0.0 with the 2020-A reference (`ARC-v1`, introns on) and velocyto on its BAM. Not tested, to check on the first server run:
+Developed on a laptop. On the server, one library (SRR31395150) has been run end to end with the earlier bash scripts: Cell Ranger 11.0.0 with the 2020-A reference (`ARC-v1`, introns on), velocyto and `check_library.py` passed (0 FAIL), and no adapter trimming is needed (see `CLAUDE.md` for the numbers). The Snakemake workflow replacing those scripts is tested locally only (`tests/smoke.py`, fake download and Cell Ranger tools); it has not run on the server yet. Not tested, to check on the server:
 
-- whether Cell Ranger 11's per-sample BAM covers all reads of the cells, and the runtime of the full run (only a 5M-spot subset has been run);
-- SANSARA's runtime and memory on tens of thousands of cells;
+- the workflow itself on the server, first by a dry run on the finished first library, then one fresh library;
+- the other 15 libraries, and SANSARA's runtime and memory on tens of thousands of cells;
 - whether `TEM_act` / `TEM_act2` correspond to the paper's MHC class II and CTL clusters (assumed, not checked);
 - the final DE design (donor as covariate or pseudobulk) is not decided.
 

@@ -15,19 +15,41 @@ import pandas as pd
 from scipy import io, sparse
 
 root = Path(__file__).resolve().parents[1]
-data = Path(os.environ.get("DATA_ROOT", "/projects/splicing/th_multiome_GSE282266"))  # same default as config.sh
+data = Path(os.environ.get("DATA_ROOT", "/projects/splicing/th_multiome_GSE282266"))  # same default as data_root in config/config.yaml
 ap = argparse.ArgumentParser()
-ap.add_argument("--cond", choices=["rest", "act"], required=True)
+ap.add_argument("--cond", choices=["rest", "act"], help="contrast; required unless --loom-only")
+ap.add_argument("--loom-only", action="store_true", help="only build merged.loom (no contrast)")
+ap.add_argument("--skip-loom", action="store_true", help="build the contrast inputs but not merged.loom")
 ap.add_argument("--meta", default=str(root / "data/metadata"))
 ap.add_argument("--cr-out", default=os.environ.get("CR_OUT", str(data / "cellranger")))
 ap.add_argument("--loom-dir", default=os.environ.get("LOOM", str(data / "loom")))
 ap.add_argument("--out", default=None, help="default results/sansara_<cond>")
 a = ap.parse_args()
+if not a.loom_only and not a.cond:
+    ap.error("--cond is required unless --loom-only")
 meta, loom_dir = Path(a.meta), Path(a.loom_dir)
+lib_map = pd.read_csv(meta / "library_map.csv")
+
+
+def merge_loom():
+    # velocyto CellID is <sample>:<BC>x; rename to <SRR>_<BC>-1 to keep libraries distinct
+    merged = loom_dir / "merged.loom"
+    if not merged.exists():
+        files = [str(loom_dir / f"{r}.loom") for r in lib_map["Run"]]
+        loompy.combine(files, str(merged), key="Accession")
+        with loompy.connect(str(merged)) as ds:
+            # tolerate a "-1" already in the velocyto barcode
+            ids = [c.split(":", 1)[0] + "_" + c.split(":", 1)[1].rstrip("x").removesuffix("-1") + "-1" for c in ds.ca.CellID]
+            ds.ca.CellID = np.array(ids)
+        print("wrote", merged)
+
+
+if a.loom_only:
+    merge_loom()
+    raise SystemExit
 out = Path(a.out or root / f"results/sansara_{a.cond}"); out.mkdir(parents=True, exist_ok=True)
 
 th = pd.read_csv(meta / "th_metadata.csv", index_col=0)
-lib_map = pd.read_csv(meta / "library_map.csv")
 run_of = dict(zip(lib_map["library_index"], lib_map["Run"]))
 th["bc"] = th.index.str.rsplit("-", n=1).str[0]
 th["run"] = th.index.str.rsplit("-", n=1).str[1].astype(int).map(run_of)
@@ -59,13 +81,5 @@ io.mmwrite(out / "counts.mtx", X)
 sel.loc[names].drop(columns=["bc"]).reset_index(drop=True).to_csv(out / "metadata.csv", index=False)
 print(f"{a.cond}: {X.shape[1]} cells x {X.shape[0]} genes -> {out}", sel.loc[names, "group"].value_counts().to_dict())
 
-# merged loom, once: velocyto CellID is <sample>:<BC>x; rename to <SRR>_<BC>-1 to keep libraries distinct
-merged = loom_dir / "merged.loom"
-if not merged.exists():
-    files = [str(loom_dir / f"{r}.loom") for r in lib_map["Run"]]
-    loompy.combine(files, str(merged), key="Accession")
-    with loompy.connect(str(merged)) as ds:
-        # tolerate a "-1" already in the velocyto barcode
-        ids = [c.split(":", 1)[0] + "_" + c.split(":", 1)[1].rstrip("x").removesuffix("-1") + "-1" for c in ds.ca.CellID]
-        ds.ca.CellID = np.array(ids)
-    print("wrote", merged)
+if not a.skip_loom:
+    merge_loom()

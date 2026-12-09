@@ -1,7 +1,7 @@
 """Check the full-run results of ONE library (run after 01, 03, 04, 05 for that SRR).
 
 Usage: python scripts/check_library.py SRR31395150 [--cr-out $DATA_ROOT/cellranger] [--loom-dir $DATA_ROOT/loom]
-                                        [--barcodes data/barcodes] [--out results/check_library_<SRR>.txt]
+                                        [--barcodes data/barcodes] [--out results/<SRR>/check_library_<SRR>.txt]
 Prints and saves a report; exit code 1 if any check FAILs. Thresholds are rough heuristics, not 10x or SANSARA rules.
 """
 import argparse
@@ -16,7 +16,7 @@ import loompy
 import numpy as np
 
 root = Path(__file__).resolve().parents[1]
-data = Path(os.environ.get("DATA_ROOT", "/projects/splicing/th_multiome_GSE282266"))  # same default as config.sh
+data = Path(os.environ.get("DATA_ROOT", "/projects/splicing/th_multiome_GSE282266"))  # same default as data_root in config/config.yaml
 ap = argparse.ArgumentParser()
 ap.add_argument("srr")
 ap.add_argument("--cr-out", default=os.environ.get("CR_OUT", str(data / "cellranger")))
@@ -25,7 +25,7 @@ ap.add_argument("--barcodes", default=str(root / "data/barcodes"))
 ap.add_argument("--out", default=None)
 a = ap.parse_args()
 srr = a.srr
-out_path = Path(a.out or root / f"results/check_library_{srr}.txt")
+out_path = Path(a.out or root / f"results/{srr}/check_library_{srr}.txt")
 lines, status = [], {"FAIL": 0, "WARN": 0}
 
 

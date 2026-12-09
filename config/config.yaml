@@ -1,0 +1,8 @@
+# Settings for workflow/Snakefile. Override on the command line: snakemake --config data_root=/other/path
+data_root: /projects/splicing/th_multiome_GSE282266   # heavy data: fastq/, cellranger/, loom/. Reports, logs and SANSARA results stay in the repo (results/)
+cr_ref: /projects/cdr3_common/reference/single_cell/human_GRCh38_ver_2020-A   # refdata-gex-GRCh38; its genes/genes.gtf is also the velocyto GTF
+chemistry: ARC-v1                                     # cellranger count --chemistry (verified on the server for this data)
+sansara_dir: ../SANSARA                               # clone of EvgenEgorov/SANSARA, relative to the repo or absolute
+sansara_args: ""                                      # extra SANSARA flags, e.g. "--n-top-genes 3000"; they go last and override defaults
+threads: 8                                            # per heavy job (fasterq-dump, gzip, cellranger, velocyto); snakemake --cores caps the total
+runs_file: data/metadata/rna_runs.txt                 # the 16 RNA runs, from scripts/select_runs.py

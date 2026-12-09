@@ -3,12 +3,16 @@
 #  1. FastQC on the first N_SPOTS spots of the cDNA read (read from the .sra, no 118 GB FASTQ needed)
 #  2. soft-clipping in the Cell Ranger BAM on a random SAMPLE fraction of aligned reads
 # Usage: [DRY_RUN=1] [ONLY=fastqc|bam] [N_SPOTS=1000000] [SAMPLE=0.001] check_adapters.sh [SRR]
-# Report (small, send it back): results/check_adapters_<SRR>.txt; FastQC html/zip: results/fastqc_<SRR>/
+# Report (small, send it back): results/<SRR>/check_adapters_<SRR>.txt; FastQC html/zip: results/<SRR>/fastqc_<SRR>/
 set -euo pipefail
-source "$(dirname "$0")/config.sh"
+ROOT="${ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATA_ROOT="${DATA_ROOT:-/projects/splicing/th_multiome_GSE282266}"   # same as data_root in config/config.yaml
+FASTQ="${FASTQ:-$DATA_ROOT/fastq}"; CR_OUT="${CR_OUT:-$DATA_ROOT/cellranger}"; THREADS="${THREADS:-8}"; DRY_RUN="${DRY_RUN:-0}"
+run() { if [ "$DRY_RUN" = 1 ]; then echo "+ $*"; else "$@"; fi; }   # DRY_RUN=1 prints commands instead of running them
+_T0=$SECONDS; trap 'echo "[time] check_adapters.sh finished in $((SECONDS - _T0))s"' EXIT
 srr="${1:-SRR31395150}"; N_SPOTS="${N_SPOTS:-1000000}"; SAMPLE="${SAMPLE:-0.001}"; ONLY="${ONLY:-}"
-REPORT="$ROOT/results/check_adapters_$srr.txt"; FQC="$ROOT/results/fastqc_$srr"; TMP="$FASTQ/check_adapters/$srr"
-mkdir -p "$ROOT/results"; exec > >(tee "$REPORT") 2>&1
+REPORT="$ROOT/results/$srr/check_adapters_$srr.txt"; FQC="$ROOT/results/$srr/fastqc_$srr"; TMP="$FASTQ/check_adapters/$srr"
+mkdir -p "$ROOT/results/$srr"; exec > >(tee "$REPORT") 2>&1
 echo "report: $REPORT   $(date)"
 
 if [ "$ONLY" != bam ]; then

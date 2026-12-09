@@ -50,3 +50,4 @@ results/qc/
 **/outs/
 **/SC_RNA_COUNTER_CS/
 cellsorted_*.bam
+.snakemake/

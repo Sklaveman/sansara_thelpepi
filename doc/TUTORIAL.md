@@ -1,274 +1,165 @@
 # Pipeline tutorial
 
-How to run the scripts in `scripts/`, what each flag does, and what can go wrong. Background and decisions are in `CLAUDE.md`; this file is the "how to".
+How to run the Snakemake workflow, what each rule does, and what can go wrong. Background and decisions are in `CLAUDE.md`; this file is the "how to".
 
 ## Overview
 
 ```
-SraRunTable.csv --00--> rna_runs.{csv,txt}
-                              |
- 01 download -> 02 QC -> 03 cellranger count -> $DATA_ROOT/cellranger/<SRR>/outs/{per_sample_outs/<SRR>/sample_alignments.bam, filtered_feature_bc_matrix/}
-                              |
- th_metadata.csv + library_map.csv --04--> data/barcodes/<SRR>.tsv
-                              |
- BAM + barcodes --05 velocyto--> $DATA_ROOT/loom/<SRR>.loom
-                              |
- filtered matrices + looms + th_metadata --06--> $DATA_ROOT/loom/merged.loom + results/sansara_{rest,act}/{counts.mtx,gene_names.csv,metadata.csv}
-                              |
-                         07 SANSARA --> results/sansara_<cond>/splice_aware_matrix.csv
+SraRunTable.csv --scripts/select_runs.py--> data/metadata/rna_runs.{csv,txt}      (run once, already done)
+
+per library (16x):
+  sra ----> fastq ----> cellranger ----> velocyto ----> check_library
+  prefetch  fasterq-dump  count, BAM kept  loom of the     report + .ok flag
+  (temp)    + gzip (temp)                  authors' cells
+
+all libraries:
+  barcodes (th_metadata + library_map -> data/barcodes/<SRR>.tsv, feeds velocyto)
+  merged_loom ----------------------------------------------+
+  sansara_inputs (rest, act; needs every check_library.ok) --+--> sansara (rest, act) --> results/sansara_<cond>/splice_aware_matrix.csv
 ```
 
-## Before you start
+Files in `results/<SRR>/` (logs, `benchmark_*.tsv`, `check_library_<SRR>.txt`) and `results/sansara_<cond>/` stay in the repo; heavy data goes to `data_root` (default `/projects/splicing/th_multiome_GSE282266`): `fastq/`, `cellranger/<SRR>/`, `loom/`.
 
-1. Activate the env **before** running anything (`conda activate sansara_env`). Calling its python directly is not enough: `velocyto` shells out to `samtools`, which must be on `PATH`.
-2. On the server only: install Cell Ranger (unpack from 10x, add to `PATH`), download the `refdata-gex-GRCh38-*` reference, and clone https://github.com/EvgenEgorov/SANSARA next to this repo (or set `SANSARA_DIR`).
-3. Local Mac: do not run `01`, `03` or `05` for real (140 GB of downloads, hours of mapping). Use `DRY_RUN=1` or the smoke test.
+## Setup (server)
 
-## Settings shared by the shell scripts (`scripts/config.sh`)
-
-Every value can be overridden from the environment, e.g. `THREADS=32 scripts/03_cellranger.sh`.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `ROOT` | repo root | base for the defaults below |
-| `META` | `$ROOT/data/metadata` | metadata folder |
-| `RUNS` | `$META/rna_runs.txt` | list of SRR accessions to process (written by `00`) |
-| `DATA_ROOT` | `/projects/splicing/th_multiome_GSE282266` | big-disk folder for all heavy data (`fastq`, `cellranger`, `loom` below). Reports (`results/`), logs, barcode lists and the SANSARA inputs/results stay in the repo folder |
-| `FASTQ` | `$DATA_ROOT/fastq` | downloads and FASTQs, one folder per SRR |
-| `CR_OUT` | `$DATA_ROOT/cellranger` | Cell Ranger output, one folder per SRR |
-| `BARCODES` | `$ROOT/data/barcodes` | per-run cell lists from `04` |
-| `LOOM` | `$DATA_ROOT/loom` | velocyto output and `merged.loom` |
-| `THREADS` | `8` | threads for each tool |
-| `CR_REF` | empty | path to the Cell Ranger reference; **required** for `03` |
-| `GTF` | `$CR_REF/genes/genes.gtf` | annotation for velocyto (should be the same as the Cell Ranger reference) |
-| `CHEMISTRY` | `ARC-v1` | passed to `cellranger count --chemistry`; unverified (see caveats) |
-| `FORCE` | `0` | stages `01`, `03`, `05` skip a run whose output already exists (FASTQ pair, Cell Ranger BAM + metrics, `<SRR>.loom`) and print `skip ...`; `FORCE=1` redoes it |
-| `CLEAN_FASTQ` | `0` | `1`: `03` deletes each raw FASTQ right after gzipping it, and the gzipped FASTQ once the BAM exists (the `.sra` stays). Cuts the peak disk use; re-making FASTQ later needs `fasterq-dump` again |
-| `DRY_RUN` | `0` | `1` prints each command prefixed with `+ ` instead of running it |
-
-The shell scripts (`01`, `02`, `03`, `05`) take optional SRR accessions as arguments. With none they process every run in `RUNS`. **Always try one run first.**
-
-Every script prints its wall-clock time when it ends: `[time] 05_velocyto.sh finished in 0h 12m 07s (exit 0)` for shell stages (also on failure, with the exit code), `[time] 04_barcodes.py finished in 3s` for Python ones. A script given several runs prints one total, so call it once per SRR (or one scheduler job per run) to time each run.
-
-## Step by step
-
-### `00_select_runs.py`: choose the RNA runs
-
-```
-python scripts/00_select_runs.py [--meta data/metadata]
-```
-
-Reads `SraRunTable.csv`, keeps `Assay Type == RNA-Seq` and writes `rna_runs.csv` (Run, Sample Name, timepoint, treatment, Bytes) and `rna_runs.txt` (accessions only). Asserts there are exactly 16 runs.
-
-Caveat: `SRR_Acc_List.txt` contains 34 runs, including 16 scATAC and 2 ChIP-seq runs. Never feed it to the download step. Already run once; the outputs are in `data/metadata/`.
-
-### `01_download.sh`: download
-
-```
-scripts/01_download.sh [SRR ...]          # DRY_RUN=1 to preview
-```
-
-For each run: `prefetch` into `$FASTQ`, then `fasterq-dump --split-files --include-technical -e $THREADS` into `$FASTQ/<SRR>/`. `--include-technical` is there because the 10x barcode+UMI read can be stored as a "technical" read; `--split-files` writes one file per read.
-
-Caveats:
-- **Disk use is much larger than the download.** SRA is a compressed binary format; FASTQ is plain text with a header line per read and one quality character per base. For SRR31395150 the `.sra` is 8.4 GB and the two FASTQ are 45 GB + 73 GB (about 14x). `03` then makes gzipped copies (compressed FASTQ is typically a third or a quarter of the text size; not measured here), and Cell Ranger adds a BAM and its own work files. Per library, keep the `.sra`, use `CLEAN_FASTQ=1`, and process libraries one after another (`01` then `03` per SRR) instead of downloading all 16 first.
-- `fasterq-dump` needs scratch space of several times the FASTQ size and writes its temp files to the current directory by default; the script passes `-t $FASTQ/tmp` so they go to the big disk. If it stops with `disk-limit exeeded!` (error `rcTooBig` in `ncbi_error_report.txt`), the temp or output disk is too small or over quota: check `df -h` and your quota; `-x` (as the message suggests) shows the limits.
-- `prefetch` of one run (about 9 GB) took about 67 minutes on the server (2026-12-07).
-- ~7-10 GB per SRA file, ~140 GB total, and the FASTQs will need more space than the SRA files. Check disk space.
-- **Check the output before continuing**: expect a 28 bp barcode+UMI read and a 90 bp cDNA read (118 bp per spot). If SRA did not keep the barcode read, nothing downstream works. File names (`<SRR>_1.fastq`, `<SRR>_2.fastq`, maybe `_3`) are assumed by `03`; if `_3` exists, the read order must be checked by length.
-
-### `02_qc.sh`: FastQC and MultiQC
-
-```
-scripts/02_qc.sh
-```
-
-Runs FastQC on every `*.fastq*` under `$FASTQ` and MultiQC into `results/qc/`. Look at read lengths and the barcode read structure before mapping. Note it processes all FASTQs found, not a subsample, so it is slow on the full data.
-
-### `03_cellranger.sh`: map, demultiplex, deduplicate
-
-```
-CR_REF=/path/to/refdata-gex-GRCh38-... scripts/03_cellranger.sh [SRR ...]
-```
-
-For each run: gzips `<SRR>_1/_2.fastq` into `$FASTQ/<SRR>/cr/<SRR>_S1_L001_R{1,2}_001.fastq.gz` (the naming Cell Ranger expects) and runs
-
-```
-cellranger count --id=<SRR> --sample=<SRR> --fastqs=... --transcriptome=$CR_REF \
-  --chemistry=$CHEMISTRY --localcores=$THREADS --create-bam=true --include-introns=true
-```
-
-from inside `$CR_OUT`. This is the step that does barcode matching and UMI deduplication.
-
-Flags that matter:
-- `--create-bam=true`: velocyto needs the BAM (Cell Ranger 11: `outs/per_sample_outs/<SRR>/sample_alignments.bam`; older versions: `outs/possorted_genome_bam.bam`; `05_velocyto.sh` tries both). Keep all BAMs and their `.bai`; never delete or subset them.
-- `--include-introns=true`: the data are nuclei and the authors used cellranger-arc 2.0.2, which counts intronic reads. The flag exists in newer Cell Ranger versions only; check yours.
-- `--chemistry` (`CHEMISTRY` variable): multiome GEX libraries use the ARC whitelist, so `ARC-v1` is probably right for plain `cellranger count`, but this was **not verified**. If Cell Ranger autodetect or a different value works better, override with `CHEMISTRY=...`.
-
-Caveats: the script processes runs one after another. To parallelize, call it once per SRR (e.g. one scheduler job per run). Memory/time per run were not measured; check 10x's current requirements for your Cell Ranger version. Fails early without `CR_REF` (unless `DRY_RUN=1`).
-
-### `04_barcodes.py`: which cells to keep, per run
-
-```
-python scripts/04_barcodes.py [--meta data/metadata] [--th <th_metadata.csv>] [--out data/barcodes]
-```
-
-- `--meta`: folder with `th_metadata.csv`, `rna_runs.csv`, `library_map.csv`.
-- `--th`: alternative path to the cell metadata (default `<meta>/th_metadata.csv`).
-- `--out`: output folder; writes `<SRR>.tsv`, one barcode per line.
-
-`th_metadata.csv` barcodes look like `ACGT...-N`, where N (1-16) is the authors' library index. `library_map.csv` (`Run,library_index`) says which SRR is library N. The script strips `-N` and writes `ACGT...-1`, the form Cell Ranger puts in the `CB` tag.
-
-Safety checks: duplicate barcodes, `library_map` not covering exactly the 16 RNA runs, and timepoint mismatch between a run (from SRA) and its library (from `th_metadata`). Two cells whose donor/timepoint label disagrees with their suffix are reported; they stay in the library given by their suffix.
-
-Caveat: the timepoint check cannot detect a donor swap. The mapping in `library_map.csv` came from GEO sample titles; do not edit it by hand without re-checking GEO.
-
-### `05_velocyto.sh`: spliced/unspliced counts
-
-```
-scripts/05_velocyto.sh [SRR ...]
-```
-
-For each run: `velocyto run -b data/barcodes/<SRR>.tsv -o $LOOM -e <SRR> -@ $THREADS <bam> $GTF`.
-
-- `-b`: restricts counting to the cells from `04` (this is where cell filtering happens; the BAM itself stays unfiltered).
-- `-e <SRR>`: sample name; it ends up in loom cell IDs (`<SRR>:<BC>x`).
-- Output: `$LOOM/<SRR>.loom` (layers `spliced`, `unspliced`, `ambiguous`).
-
-Caveats: needs `samtools` on `PATH` (activate the env); velocyto sorts the BAM by cell barcode and writes `cellsorted_*.bam` next to the original (large; whether it is safe to delete afterwards was not checked, and never touch the original BAM). Expect it to be slow and memory hungry on full-size BAMs (not measured here, only tested on tiny BAMs). Use the same GTF as the Cell Ranger reference.
-
-### `06_make_sansara_inputs.py`: build SANSARA inputs
-
-```
-python scripts/06_make_sansara_inputs.py --cond {rest,act} \
-    [--meta data/metadata] [--cr-out $DATA_ROOT/cellranger] [--loom-dir $DATA_ROOT/loom] [--out results/sansara_<cond>]
-```
-
-- `--cond` (required): `rest` builds resting naive vs resting effectors (Th1/Th2/Th17_rest); `act` builds activated naive vs activated effectors (Th1/Th2/Th17_act + TEM_act + TEM_act2). Treg and TCM are excluded. Naive = `Naive_<cond>`.
-- `--meta`: folder with `th_metadata.csv` and `library_map.csv`.
-- `--cr-out`: Cell Ranger output folder; reads `<SRR>/outs/filtered_feature_bc_matrix/`.
-- `--loom-dir`: folder with the 16 `<SRR>.loom` files; `merged.loom` is written here.
-- `--out`: output folder (default `results/sansara_<cond>`).
-
-What it writes to `--out`: `counts.mtx` (genes x cells), `gene_names.csv` (one name per line; duplicate gene symbols get a `-1`, `-2` suffix), `metadata.csv` (with a `barcode` column plus all `th_metadata` columns and a `group` column: `naive` / `effector`).
-
-Cells are renamed `<SRR>_<BC>-1` everywhere (metadata, counts, merged loom), so SANSARA needs no barcode prefix/postfix.
-
-Things it does on purpose:
-- Drops **Donor0 spike-in cells** (`celltype_donor0 == "Donor0"`) from the inputs.
-- Warns, per run, about cells in `th_metadata` that are missing from the filtered matrix (they are dropped from the output).
-- Builds `merged.loom` once by combining the 16 looms and renaming cell IDs. If `merged.loom` already exists it is reused, **so delete it whenever the per-run looms change**.
-
-Caveats: needs all 16 looms and filtered matrices (run it only after `03` and `05` are complete for every run); the two conditions are written separately, run it twice.
-
-### `07_run_sansara.sh`: run SANSARA
-
-```
-scripts/07_run_sansara.sh <contrast_dir> [loom_file] [extra SANSARA flags...]
-```
-
-- `<contrast_dir>` (required): folder produced by `06`.
-- `[loom_file]` (optional): used only if the second argument does not start with `-`; default `$LOOM/merged.loom`.
-- Everything after that is passed straight to SANSARA and goes **last**, so it overrides the defaults below.
-- `SANSARA_DIR` defaults to `../SANSARA` relative to the repo.
-
-```
-SANSARA_DIR=/path/to/SANSARA scripts/07_run_sansara.sh results/sansara_act
-scripts/07_run_sansara.sh results/sansara_act --n-top-genes 3000 --n-pcs 20
-scripts/07_run_sansara.sh results/sansara_act /other/merged.loom --n-samples 50
-```
-
-It always passes `--loom-file ... -wd <dir> --gene-names-file gene_names.csv --barcode-prefix "" --barcode-postfix ""`. The empty prefix/postfix is deliberate: it stops SANSARA from trying to infer them. The gene names file is passed explicitly (SANSARA's README gives the wrong default). Under `DRY_RUN=1` the empty `""` arguments are not visible in the printed command, but they are passed in a real run.
-
-SANSARA flags (from its CLI): `--n-top-genes` (default 20000), `--n-pcs` (30), `--n-neighbors` (30), `--n-samples` (25), `--latent-time-scaling` (20), `--min-shared-counts` (1), `--output-file` (`splice_aware_matrix.csv`), plus `--counts-file`, `--metadata-file`, `--gene-names-file`. Run `python $SANSARA_DIR/pipeline/SANSARA_pipeline.py --help` for the authoritative list.
-
-Output: `<dir>/splice_aware_matrix.csv`, cells x (`<gene>_unspliced`, `<gene>_spliced`). Caveat: it trains VeloVI (up to 500 epochs; the synthetic run used about 2 minutes on CPU for 300 cells) on all cells in the folder; runtime and memory at tens of thousands of cells are untested.
-
-## Check one finished library (`check_library.py`)
-
-After `01`, `03`, `04`, `05` for one run:
-
-```
-python scripts/check_library.py SRR31395150      # saves results/check_library_SRR31395150.txt, exit 1 on any FAIL
-```
-
-It checks that the BAM (+ index), filtered matrix, loom and author barcode list exist; what fraction of the authors' cells for this library are in Cell Ranger's filtered cells and in the loom; that loom cells have spliced/unspliced counts; and prints key Cell Ranger metrics. The PASS/WARN/FAIL thresholds (90% / 50%) are rough guesses, not 10x or SANSARA rules: read the numbers, not only the labels.
-
-Skipping: `01`, `03` and `05` skip runs whose output already exists, so re-running the same command after a crash or for more runs is safe. The check is only "output file exists and is non-empty", so a half-written file from a killed job is not detected: delete it or use `FORCE=1`. A half-finished `cellranger count` folder has no BAM and is not skipped; `cellranger` itself then refuses or resumes depending on the state of that folder, so look at its message.
-
-## Adapter and alignment check (`check_adapters.sh`)
-
-Is trimming needed? For one finished library:
-
-```
-scripts/check_adapters.sh SRR31395150          # DRY_RUN=1 to preview; ONLY=fastqc or ONLY=bam for one part
-```
-
-1. FastQC on the first `N_SPOTS` (default 1,000,000) spots of the cDNA read, read from the `.sra` (no big FASTQ needed): module verdicts, adapter content, overrepresented sequences. FastQC's built-in adapter list does not know the 10x sequences, so a clean result there is only a partial answer.
-2. Soft-clipping in the Cell Ranger BAM on a random `SAMPLE` fraction (default 0.001) of aligned reads: share of reads with 3'/5' clips of 10 or more bases, a histogram of 3' clip lengths, and the most common first 12 bases of clipped 3' ends (forward-strand reads). Reading the whole BAM takes minutes.
-
-Report: `results/check_adapters_<SRR>.txt` (FastQC files in `results/fastqc_<SRR>/`). One dominant adapter-like clipped sequence or high FastQC adapter content would mean trimming is worth considering; poly-A or template-switch sequence at clipped ends is normal for 10x libraries. No thresholds from 10x are built in: read the numbers.
-
-## Pre-flight check on the server (`check_cellranger.sh`)
-
-Run this once after installing Cell Ranger and before the first real run. It answers the open questions in one go: does this Cell Ranger accept the reference, does the SRA FASTQ contain the 28 bp barcode+UMI read, and does `--chemistry ARC-v1` work.
-
-```
-export CR_REF=/path/to/human_GRCh38_ver_2020-A
-DRY_RUN=1 scripts/check_cellranger.sh            # preview the steps
-scripts/check_cellranger.sh                      # default run SRR31395150, first 5,000,000 spots
-MAX_SPOTS=10000000 scripts/check_cellranger.sh SRR31395126
-```
-
-It (1) prints the Cell Ranger version, whether the CPU has `avx2` and the flags of `cellranger count`, plus the reference's `reference.json`; (2) downloads only the first `MAX_SPOTS` spots with `fastq-dump -X`; (3) prints the read lengths of each FASTQ (expect 28 and 90; this also shows which file is the barcode read, which `03_cellranger.sh` assumes is `_1`); (4) runs `03_cellranger.sh` on the subset, writing into `data/fastq/check` and `data/cellranger/check`; (5) prints `metrics_summary.csv`.
-
-Everything it prints is also saved to `results/check_cellranger_<SRR>.txt` (the full Cell Ranger output goes to `results/check_cellranger_<SRR>_cellranger.log`, only its tail is in the report). That one small text file is what to send back when asking for help.
-
-How to read it: it passes if Cell Ranger gets through alignment with your reference. A "too few cells" message at the end on a subset is expected. If it fails at the start with a reference error, the reference is not compatible and needs rebuilding with `cellranger mkref` (inputs: `$CR_REF/fasta/genome.fa` and `$CR_REF/genes/genes.gtf`). If the read lengths are not 28/90, or only one FASTQ file appears, stop and fix the download step before anything else. Delete `data/fastq/check` and `data/cellranger/check` afterwards.
-
-## Running everything (server)
+1. Two envs. `sansara_env` holds every tool (`mamba env create -f envs/sansara_env_linux.yml`, then the velocyto build below). `snakemake_env` holds only Snakemake (`mamba env create -f envs/snakemake_env.yml`).
+2. Install Cell Ranger (unpack from 10x, put it on `PATH`), download the `refdata-gex-GRCh38-*` reference, clone https://github.com/EvgenEgorov/SANSARA next to this repo. Set `cr_ref` and `sansara_dir` in `config/config.yaml` if the defaults are wrong.
+3. Inside your `srun` session, activate `sansara_env` and call Snakemake by its full path. The rules' shell commands inherit `sansara_env`'s `PATH` (samtools, velocyto, sra-tools, python); the workflow checks at start that `prefetch`, `fasterq-dump`, `cellranger`, `samtools` and `velocyto` are on `PATH` and stops otherwise.
 
 ```
 conda activate sansara_env
-export CR_REF=/path/to/refdata-gex-GRCh38-...
-export SANSARA_DIR=/path/to/SANSARA
-python scripts/00_select_runs.py
-
-# 1. try ONE run end to end first
-scripts/01_download.sh SRR31395150
-#    inspect FASTQ read lengths here (28 bp + 90 bp expected)
-scripts/03_cellranger.sh SRR31395150
-python scripts/04_barcodes.py
-scripts/05_velocyto.sh SRR31395150
-
-# 2. then all runs (one job per SRR on a cluster is better than a loop)
-scripts/01_download.sh && scripts/02_qc.sh && scripts/03_cellranger.sh
-python scripts/04_barcodes.py && scripts/05_velocyto.sh
-
-# 3. inputs and SANSARA, once per contrast
-python scripts/06_make_sansara_inputs.py --cond rest
-python scripts/06_make_sansara_inputs.py --cond act
-scripts/07_run_sansara.sh results/sansara_rest      # add SANSARA flags at the end if needed
-scripts/07_run_sansara.sh results/sansara_act
+SM=~/miniforge3/envs/snakemake_env/bin/snakemake      # path of the snakemake in snakemake_env
 ```
 
-Note `06` needs every run finished, so it cannot be tested on one run with the real `library_map.csv`.
+Alternative, one env only: Snakemake can be installed into `sansara_env` itself. A dry-run solve of the Linux yml (conda part, linux-64, glibc 2.28) with `snakemake` added picks **Snakemake 7.32.4** (the version that fits python 3.9; I did not check why newer ones are excluded) and leaves every conda pin unchanged (python, numpy, pandas, scipy, scikit-learn, matplotlib, seaborn, scanpy, scvelo, anndata, pytorch, samtools, pysam, sra-tools, cython). Side effects: 98 more packages, `urllib3` 2.5.0 -> 1.26.19, and `h2`, `hpack`, `hyperframe`, `zstandard` removed. The pip packages (scvi-tools, velovi, velocyto) cannot be solved in a dry run, so their effect is unknown. The workflow passes its smoke test under both 7.32.4 and 9.27.2. On the server, look at the real diff first (`mamba install -n sansara_env snakemake=7.32.4 --dry-run`), save `conda env export -n sansara_env > sansara_env_backup.yml`, and run `pip check` afterwards. If you do this, call plain `snakemake` instead of `$SM`.
+
+4. Local Mac: do not run the workflow for real (140 GB of downloads, hours of mapping). Use `python tests/smoke.py` or `-n`.
+
+## Running
+
+Always from the repo root, always with `--rerun-triggers mtime`.
+
+Snakemake decides whether a job must run again by checking *triggers*. By default (Snakemake 7.8 and later) there are five: `mtime` (an output is missing or older than an input, like `make`), `input` (the set of input files changed since the last run), `params` (a rule parameter or config value changed), `code` (the rule's shell command or code text changed) and `software-env`. The last four compare against a record Snakemake keeps in `.snakemake/` of what it ran. With `--rerun-triggers mtime` only the first one is used. Why that matters here: a rerun of `cellranger` is 1.5 h per library, of `velocyto` 1.6 h, and with default triggers a small edit such as changing a comment inside the shell block, `threads` or `chemistry` would mark all 16 libraries of that rule as out of date. Also, library 1 was produced outside Snakemake, so it has no record at all; with `mtime` its files simply count as up to date as long as no input is newer. The price: with `mtime` Snakemake will **not** notice real changes you make, such as a different `--chemistry` or `--include-introns`. For those you must ask for the rerun yourself: `--forcerun cellranger` (and `--forcerun velocyto`, etc.). This explanation comes from the Snakemake docs as I know them; I have only tested the `mtime` behaviour on this workflow, not the default triggers.
+
+```
+$SM -n --rerun-triggers mtime                                  # dry run: lists jobs and why they would run
+$SM --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300 results/SRR31395150/check_library.ok
+$SM --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400 --keep-going     # all libraries + SANSARA
+```
+
+- `--cores N`: total CPUs Snakemake may use at once; keep it within your `srun` allocation. Heavy jobs use `threads` from the config (8), so `--cores 16` runs two at a time.
+- `--resources downloads=1 disk_gb=N`: `sra` takes one `downloads`; `fastq` takes `disk_gb=160` (its peak disk use). With `disk_gb=300` at most one `fastq` job runs at a time, with 400 two. This only limits concurrent FASTQ conversions; it does not count BAMs or gzipped files waiting for Cell Ranger, so choose N with the free space in mind. Later rules have higher `priority`, so a started library is finished before a new one starts.
+- `--keep-going`: continue with other libraries when one fails.
+- Run it inside `tmux`/`nohup` so it survives a dropped connection. If it was killed, the next start may say the directory is locked: `$SM --unlock`.
+- Single targets: any file, e.g. `$SM ... results/SRR31395148/check_library.ok` for one library, `.../loom/merged.loom`, `results/sansara_act/splice_aware_matrix.csv`.
+- `--forcerun <rule>` redoes one rule. If `th_metadata.csv` or `library_map.csv` really change, use `--forcerun barcodes velocyto` (barcode lists and the GTF are `ancient()` inputs of velocyto, so touching them does not trigger a rerun).
+
+### Testing on the first library (already finished before the workflow existed)
+
+SRR31395150 was run with the old scripts and cleaned, so its BAM, matrices and loom exist but its `.sra`, FASTQ and the `cellsorted` BAM do not. That is fine: missing `temp()` files are not needed while their downstream outputs exist. Check first:
+
+```
+$SM -n --rerun-triggers mtime results/SRR31395150/check_library.ok
+```
+
+Expected jobs: `barcodes` (writes all 16 lists, content of the first unchanged) and `check_library`. Nothing for `sra`, `fastq`, `cellranger` or `velocyto`. If it lists `velocyto` or `cellranger` anyway, read the printed `reason:` and do not run; a file is probably older than one of its inputs (mtime), which `$SM --touch ... <target>` can fix after you have looked at it. Then run the real command; it should reproduce `check_library_SRR31395150.txt` with 0 FAIL.
+
+For a library with nothing done, the first real test is a full run of one library: `$SM --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300 results/SRR31395148/check_library.ok`. Its `benchmark_*.tsv` files give time and peak memory per step.
+
+## Settings (`config/config.yaml`)
+
+Override on the command line, e.g. `--config data_root=/other/path sansara_args="--n-top-genes 3000"`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `data_root` | `/projects/splicing/th_multiome_GSE282266` | big-disk folder for `fastq/`, `cellranger/`, `loom/` |
+| `cr_ref` | `/projects/cdr3_common/reference/single_cell/human_GRCh38_ver_2020-A` | Cell Ranger reference; `genes/genes.gtf` in it is also the velocyto GTF |
+| `chemistry` | `ARC-v1` | `cellranger count --chemistry`; verified on the server for this data |
+| `sansara_dir` | `../SANSARA` | clone of SANSARA, relative to the repo or absolute |
+| `sansara_args` | empty | extra SANSARA flags; they go last and override the defaults |
+| `threads` | `8` | threads per heavy job |
+| `runs_file` | `data/metadata/rna_runs.txt` | the 16 RNA runs |
+
+## Rules
+
+### `sra`, `fastq`
+
+`prefetch <SRR> -O <data_root>/fastq`, then `fasterq-dump <dir> -O <dir> -t <tmp> --split-files --include-technical -e <threads>` and gzip of each FASTQ into `fastq/<SRR>/cr/<SRR>_S1_L001_R{1,2}_001.fastq.gz` (the naming Cell Ranger expects; `pigz` if installed). Each raw FASTQ is deleted right after it is gzipped. `_1` is the 28 bp barcode+UMI read, `_2` the 90 bp cDNA read (verified).
+
+- `-t` puts fasterq-dump's temp files on the big disk. Without it they go to the current directory and the run can stop with `disk-limit exeeded!` (error `rcTooBig` in `ncbi_error_report.txt`). If that appears again, check `df -h` and your quota.
+- `--include-technical` keeps the barcode+UMI read, which SRA can store as a technical read.
+- The raw FASTQ is huge: for SRR31395150 the `.sra` is 8.4 GB and the FASTQ are 45 GB + 73 GB (about 14x), which is why `fastq` declares `disk_gb=160`.
+- `prefetch` of one run took about 67 minutes (about 9 GB).
+- `.sra` and gzipped FASTQ are `temp()`: deleted when the job that consumes them has succeeded. The `.sra` goes after `fastq`; the gzipped FASTQ after `cellranger`. If a job fails, its inputs stay.
+
+### `cellranger`
+
+```
+cellranger count --id=<SRR> --sample=<SRR> --fastqs=<fastq/SRR/cr> --transcriptome=<cr_ref> \
+  --chemistry=ARC-v1 --localcores=<threads> --create-bam=true --include-introns=true
+```
+
+run from inside `data_root/cellranger`. This is where barcode matching and UMI deduplication happen. Outputs the workflow tracks: `outs/per_sample_outs/<SRR>/{sample_alignments.bam,.bai,metrics_summary.csv}` and `outs/filtered_feature_bc_matrix/{matrix.mtx.gz,barcodes.tsv.gz,features.tsv.gz}`.
+
+- `--create-bam=true` must be explicit in Cell Ranger 11. The BAM is **never filtered or deleted**.
+- `--include-introns=true`: the data are nuclei (authors used cellranger-arc 2.0.2).
+- Measured for SRR31395150: 1 h 30 min including gzip, `outs` 25 GB with the velocyto copy (BAM 11 GB), everything else under 1 GB.
+- A killed run leaves `data_root/cellranger/<SRR>`; Cell Ranger decides whether it can resume it. Look at its message, delete the folder if it refuses.
+- Memory use is not known yet: read `benchmark_03_cellranger.tsv` (`max_rss`) after the first run.
+
+### `barcodes`
+
+`scripts/barcodes.py` writes `data/barcodes/<SRR>.tsv` (one `ACGT...-1` per line) for all 16 libraries from `th_metadata.csv`, `rna_runs.csv` and `library_map.csv`. The authors' barcodes end in `-N`, N = library index 1-16; `library_map.csv` (`Run,library_index`, from GEO sample titles) says which SRR is library N. There is no cell-type or Donor0 filter here: every cell of the library is listed.
+
+Safety checks: duplicate barcodes, `library_map` not covering exactly the 16 RNA runs, a timepoint mismatch between a run and its library. Two cells whose donor/timepoint label disagrees with their suffix are reported and kept in the library given by the suffix. The timepoint check cannot detect a donor swap, so do not edit `library_map.csv` without re-checking GEO.
+
+### `velocyto`
+
+`velocyto run -b data/barcodes/<SRR>.tsv -o <loom> -e <SRR> -@ <threads> <BAM> <GTF>`. Cell filtering happens here (only the authors' cells are counted); the BAM stays unfiltered. Output `loom/<SRR>.loom` with layers `spliced`, `unspliced`, `ambiguous` and cell IDs `<SRR>:<BC>x`.
+
+velocyto first writes a barcode-sorted copy of the BAM (`cellsorted_sample_alignments.bam`, 13 GB for SRR31395150) next to the original; it is `temp()` and deleted after the loom exists. It needs `samtools` on `PATH`. Measured: 1 h 38 min (sorting about 33 min, counting about 65 min), loom 63 MB for 3,725 cells.
+
+### `check_library`
+
+```
+python scripts/check_library.py SRR31395150 [--cr-out ...] [--loom-dir ...] [--barcodes ...] [--out ...]
+```
+
+Checks that the BAM (+ index), filtered matrix, loom and barcode list exist; what fraction of the authors' cells are in Cell Ranger's filtered cells and in the loom; that loom cells have spliced/unspliced counts; and prints key Cell Ranger metrics. The PASS/WARN/FAIL thresholds (90% / 50%) are rough guesses: read the numbers. The report is always written to `results/<SRR>/check_library_<SRR>.txt`; the flag `results/<SRR>/check_library.ok` is created only when nothing FAILed, and `sansara_inputs` needs all 16 flags.
+
+### `merged_loom`, `sansara_inputs`
+
+`scripts/make_sansara_inputs.py` has three modes: `--loom-only` builds `merged.loom` (all 16 looms, `CellID` renamed to `<SRR>_<BC>-1`, because the loom drops the sample name); `--cond {rest,act} --skip-loom` builds one contrast.
+
+- `rest`: `Naive_rest` vs `Th1/Th2/Th17_rest`. `act`: `Naive_act` vs `Th1/Th2/Th17_act` + `TEM_act` + `TEM_act2`. Treg and TCM are excluded.
+- Donor0 spike-in cells (`celltype_donor0 == "Donor0"`) are dropped from the inputs (they stay in the looms and BAMs).
+- Writes `counts.mtx` (genes x cells), `gene_names.csv` (one name per line; duplicates get `-1`, `-2`), `metadata.csv` (`barcode` column, all `th_metadata` columns, `group` = `naive`/`effector`).
+- Warns per run about authors' cells missing from the filtered matrix (they are dropped).
+- `merged.loom` contains all cells (also Treg, TCM, Donor0); only the counts and metadata are filtered. Snakemake deletes the old file before rebuilding, so a stale merge cannot be reused.
+
+### `sansara`
+
+`python <sansara_dir>/pipeline/SANSARA_pipeline.py --loom-file merged.loom -wd results/sansara_<cond> --gene-names-file gene_names.csv --barcode-prefix "" --barcode-postfix "" <sansara_args>`. The empty prefix/postfix is deliberate (cells already have the same names in loom and metadata); the gene names file is passed explicitly because SANSARA's README gives a wrong default.
+
+SANSARA flags (from its CLI): `--n-top-genes` (default 20000), `--n-pcs` (30), `--n-neighbors` (30), `--n-samples` (25), `--latent-time-scaling` (20), `--min-shared-counts` (1), `--output-file` (`splice_aware_matrix.csv`). `python <sansara_dir>/pipeline/SANSARA_pipeline.py --help` is authoritative. It trains VeloVI on all cells in the folder; runtime and memory at tens of thousands of cells are untested.
+
+## Disk use
+
+Per library only the working set stays: Cell Ranger BAM (+ index, about 11 GB for the first library), filtered matrix, metrics, loom (about 12 GB in all; about 190 GB for 16 by scaling, not measured). The `.sra` (9 GB), the raw and gzipped FASTQ (about 118 GB raw) and the velocyto sorted BAM (13 GB) are deleted by `temp()`. Consequence: re-running Cell Ranger with other settings needs a new download (about 67 min) and `fasterq-dump`.
+
+## Diagnostics outside the workflow
+
+`scripts/check_adapters.sh <SRR>` (`DRY_RUN=1` to preview, `ONLY=fastqc` or `ONLY=bam`): FastQC on the first `N_SPOTS` (default 1,000,000) spots of the cDNA read, read from the `.sra`, and soft-clipping statistics from a random `SAMPLE` fraction (default 0.001) of the BAM. Report `results/<SRR>/check_adapters_<SRR>.txt`, FastQC html/zip in `results/<SRR>/fastqc_<SRR>/`. Result for SRR31395150: no trimming needed (see `CLAUDE.md`). If the `.sra` was deleted, `fastq-dump` fetches those spots by accession, which needs network access. FastQC's built-in adapter list does not know 10x sequences, so the BAM part matters too.
 
 ## Testing locally
 
 ```
-python tests/smoke.py
+SNAKEMAKE=~/miniforge3/envs/snakemake_env/bin/snakemake python tests/smoke.py
 ```
 
-Takes ~100 s. It builds a synthetic dataset in a temp folder (fake `th_metadata`, `library_map`, Cell Ranger matrices, tiny BAMs) and runs `00`, `04`, a real `velocyto run`, and `06` on it, then checks outputs (barcode counts, no Donor0 cells, metadata barcodes present in the merged loom, a wrong `library_map` is rejected). It also runs `bash -n` on every shell script and a `DRY_RUN=1` pass of `01`, `02`, `03`, `05`, `07`. It prints `SMOKE OK <tmp dir>` on success.
+About 2 minutes, with `sansara_env` activated. It builds a synthetic dataset (fake `th_metadata`, `library_map`, Cell Ranger matrices, tiny BAMs), runs `select_runs.py`, `barcodes.py`, real `velocyto run` and `make_sansara_inputs.py` and checks the outputs (barcode counts, no Donor0 cells, metadata barcodes in the merged loom, a wrong `library_map` is rejected). Then it runs the whole Snakemake workflow on 16 fake libraries with fake `prefetch`, `fasterq-dump` and `cellranger` (they copy the fixtures), real velocyto, and checks that temp files are gone, outputs match the direct run, a second run is a no-op (also after touching the barcode lists) and the SANSARA rule resolves. Without `snakemake` or velocyto the workflow part is skipped. It prints `SMOKE OK <tmp dir>`.
 
-What it does **not** cover: real downloads, Cell Ranger, real data sizes, SANSARA itself. SANSARA was tested separately once on a synthetic 300-cell object.
-
-Preview any shell stage without running it:
-
-```
-DRY_RUN=1 CR_REF=/ref scripts/03_cellranger.sh SRR31395150
-```
+Not covered: real downloads, Cell Ranger, real data sizes, SANSARA itself (tested once separately on a synthetic 300-cell object).
 
 ## velocyto build on Linux (needed on the Ubuntu 20.04 server)
 
@@ -284,18 +175,21 @@ pip install --no-build-isolation --no-cache-dir --force-reinstall --no-deps .
 cd ~ && python -c "import velocyto; print('ok', velocyto.__file__)"   # test from another folder, not the source folder
 ```
 
-Without fast-math the compiled helper routines are slightly slower; `velocyto run` (the only part this pipeline uses) is not affected as far as we saw. Verified on the server: `velocyto run` then works on the Cell Ranger 11 BAM.
+Without fast-math the compiled helper routines are slightly slower; `velocyto run` (the only part this pipeline uses) is not affected as far as we saw.
 
 ## Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
-| `import velocyto`: `undefined symbol: __log10_finite` / `__sqrt_finite` | pip build with `-ffast-math` on glibc >= 2.31; rebuild as in the velocyto build section |
+| `not on PATH: [...]` at start | `sansara_env` not activated in this shell, or Cell Ranger not on `PATH` |
+| `$SM -n` lists `cellranger` or `velocyto` for a finished library | a file is older than an input (mtime); read the `reason:` lines before running anything |
+| `Directory cannot be locked` | an earlier Snakemake run was killed: `$SM --unlock` |
+| `fasterq-dump`: `disk-limit exeeded!` | temp/output disk too small or over quota; check `df -h`, quota |
+| `import velocyto`: `undefined symbol: __log10_finite` / `__sqrt_finite` | pip build with `-ffast-math` on glibc >= 2.31; rebuild as above |
 | `velocyto: [Errno 2] ... 'samtools'` | env not activated; `samtools` not on `PATH` |
 | `import scanpy/scvelo` fails with a `libc++` / `__vector_base_common` error | `libcxx` too new; `conda install -n sansara_env "libcxx<19"` |
-| `04_barcodes.py: missing .../library_map.csv` | the file is deleted or moved; it is tracked in `data/metadata/` |
-| `04`: `timepoint mismatch for library N` | `library_map.csv` is wrong for that run |
+| `barcodes.py`: `timepoint mismatch for library N` | `library_map.csv` is wrong for that run |
 | velocyto: `Main matrix cannot be empty` | no reads matched the barcode list, or the BAM lacks `CB`/`UB`/`NH` tags |
-| `06`: `library_map does not cover all library indexes` | `library_map.csv` incomplete |
-| `06` warns about cells missing from a filtered matrix | authors' cell calling differs from your Cell Ranger run; those cells are dropped |
-| SANSARA: "No overlapping cell barcodes" | cell naming mismatch between `metadata.csv` and `merged.loom`; delete `merged.loom` and rerun `06`, check `07` still passes empty prefix/postfix |
+| `make_sansara_inputs.py`: `library_map does not cover all library indexes` | `library_map.csv` incomplete |
+| it warns about cells missing from a filtered matrix | the authors' cell calling differs from your Cell Ranger run; those cells are dropped |
+| SANSARA: "No overlapping cell barcodes" | cell naming mismatch between `metadata.csv` and `merged.loom`; `--forcerun merged_loom` and check the empty prefix/postfix is passed |
