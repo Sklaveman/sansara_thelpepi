@@ -1,0 +1,26 @@
+Category,Library Type,Grouped By,Group Name,Metric Name,Metric Value
+Cells,Gene Expression,,,Cells,6356
+Cells,Gene Expression,,,Confidently mapped reads in cells,0.9378929398830744
+Cells,Gene Expression,,,Median UMI counts per cell,3816
+Cells,Gene Expression,,,Median genes per cell,1895
+Cells,Gene Expression,,,Total genes detected,28723
+Library,Gene Expression,Fastq ID,SRR31395150,Number of reads analyzed,238287519
+Library,Gene Expression,Fastq ID,SRR31395150,Number of short reads skipped,0
+Library,Gene Expression,Fastq ID,SRR31395150,Q30 RNA read,—
+Library,Gene Expression,Fastq ID,SRR31395150,Q30 UMI,—
+Library,Gene Expression,Fastq ID,SRR31395150,Q30 barcodes,—
+Library,Gene Expression,Physical library ID,GEX_1,Cells,6356
+Library,Gene Expression,Physical library ID,GEX_1,Confidently mapped antisense,0.21712451502757893
+Library,Gene Expression,Physical library ID,GEX_1,Confidently mapped reads in cells,0.9378929398830744
+Library,Gene Expression,Physical library ID,GEX_1,Confidently mapped to exonic regions,0.2813216960809433
+Library,Gene Expression,Physical library ID,GEX_1,Confidently mapped to genome,0.9031276329667942
+Library,Gene Expression,Physical library ID,GEX_1,Confidently mapped to intergenic regions,0.06326881098627747
+Library,Gene Expression,Physical library ID,GEX_1,Confidently mapped to intronic regions,0.5585371258995735
+Library,Gene Expression,Physical library ID,GEX_1,Confidently mapped to transcriptome,0.6149279602008866
+Library,Gene Expression,Physical library ID,GEX_1,Mapped to genome,0.9437835390782678
+Library,Gene Expression,Physical library ID,GEX_1,Mean reads per cell,37490
+Library,Gene Expression,Physical library ID,GEX_1,Number of reads,238287519
+Library,Gene Expression,Physical library ID,GEX_1,Number of reads in the library,238287519
+Library,Gene Expression,Physical library ID,GEX_1,Sequencing saturation,0.7423465745339948
+Library,Gene Expression,Physical library ID,GEX_1,Valid UMI Sequences,0.9994464628254408
+Library,Gene Expression,Physical library ID,GEX_1,Valid barcodes,0.955207872217596
