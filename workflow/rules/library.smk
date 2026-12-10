@@ -57,9 +57,11 @@ rule cellranger:
     benchmark: "results/{srr}/benchmark_cellranger.tsv"
     priority: 3
     shell:
-        # an interrupted run leaves {params.out}/{wildcards.srr}; Cell Ranger itself decides whether it can resume it
+        # Snakemake pre-creates the empty output dirs {params.out}/{wildcards.srr}/outs/..., and Cell Ranger refuses a dir that is not a pipestance
+        # ("is not a pipestance directory"); delete only empty dirs (a real, interrupted pipestance is non-empty and Cell Ranger resumes it)
         """
         L=$PWD/{log}; mkdir -p {params.out}; cd {params.out}
+        find {wildcards.srr} -depth -type d -empty -delete 2>/dev/null || true
         cellranger count --id={wildcards.srr} --sample={wildcards.srr} --fastqs={params.fastqs} --transcriptome={params.ref} \
           --chemistry={params.chem} --localcores={threads} --create-bam=true --include-introns=true > $L 2>&1
         """

@@ -26,7 +26,7 @@ Log files go to `log/` (`log/<SRR>/{prefetch,fasterq,cellranger,velocyto}.log`, 
 
 One conda env, `sansara_env`, holds everything, Snakemake included.
 
-```
+```bash
 mamba env create -f envs/sansara_env_linux.yml
 ```
 
@@ -43,7 +43,7 @@ Snakemake decides whether a job must run again by checking *triggers*. By defaul
 
 Why that matters here: a rerun of `cellranger` is 1.5 h per library and of `velocyto` 1.6 h. With the default triggers a small edit, such as a comment inside a shell block, `threads` or `chemistry`, would mark all 16 libraries of that rule as out of date. Library 1 was also produced outside Snakemake, so it has no record at all; with `mtime` its files count as up to date as long as no input is newer. The price: Snakemake will **not** notice real changes you make, such as a different `--chemistry` or `--include-introns`. For those, ask for the rerun yourself: `--forcerun cellranger` (and `--forcerun velocyto`, and so on). Only the `mtime` behaviour was tested on this workflow, not the default triggers.
 
-```
+```bash
 snakemake -n --rerun-triggers mtime                                   # dry run of everything: lists jobs and why they would run
 snakemake results/SRR31395150/check_library.ok --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300   # one library
 snakemake all --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400 --keep-going                      # all libraries + SANSARA
@@ -63,7 +63,7 @@ The workflow has two stages, each with its own target. SANSARA never starts unle
 | 2, one contrast | `results/sansara_act/splice_aware_matrix.csv` | the same for `act` only (also `rest`) |
 | 2, inputs only | `results/sansara_rest/counts.mtx results/sansara_act/counts.mtx` | `merged_loom` is not needed for these, only `sansara_inputs` |
 
-```
+```bash
 # stage 1 now, e.g. overnight in tmux
 snakemake libraries --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400 --keep-going
 
@@ -88,7 +88,7 @@ Stage 2 needs the `check_library.ok` flag of **all 16** libraries (they gate the
 
 SRR31395150 was run with the earlier bash scripts and cleaned, so its BAM, matrices and loom exist but its `.sra`, FASTQ and `cellsorted` BAM do not. That is fine: missing `temp()` files are not needed while their downstream outputs exist. Check first:
 
-```
+```bash
 snakemake results/SRR31395150/check_library.ok -n --rerun-triggers mtime
 ```
 
@@ -126,7 +126,7 @@ Override on the command line, e.g. `--config data_root=/other/path sansara_args=
 
 ### `cellranger`
 
-```
+```bash
 cellranger count --id=<SRR> --sample=<SRR> --fastqs=<fastq/SRR/cr> --transcriptome=<cr_ref> \
   --chemistry=ARC-v1 --localcores=<threads> --create-bam=true --include-introns=true
 ```
@@ -153,7 +153,7 @@ velocyto first writes a barcode-sorted copy of the BAM (`cellsorted_sample_align
 
 ### `check_library`
 
-```
+```bash
 python scripts/check_library.py SRR31395150 [--cr-out ...] [--loom-dir ...] [--barcodes ...] [--out ...]
 ```
 
@@ -185,7 +185,7 @@ Per library only the working set stays: Cell Ranger BAM (+ index, about 11 GB fo
 
 ## Testing locally
 
-```
+```bash
 conda activate sansara_env
 python tests/smoke.py
 ```
@@ -198,7 +198,7 @@ Not covered: real downloads, Cell Ranger, real data sizes, SANSARA itself (teste
 
 After `mamba env create`, `import velocyto` can fail with `undefined symbol: __log10_finite` (or `__sqrt_finite`). velocyto's `setup.py` compiles with `-ffast-math`, which makes gcc emit calls to functions that glibc 2.31 no longer exports. Setting `CFLAGS` is not enough, because `setup.py` appends `-ffast-math` after it. Rebuild from the source without that flag (on a node with internet):
 
-```
+```bash
 conda activate sansara_env
 mkdir -p ~/velocyto_build && cd ~/velocyto_build
 pip download velocyto==0.17.17 --no-deps --no-binary :all: --no-build-isolation -d .
