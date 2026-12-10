@@ -8,7 +8,7 @@ Martian Runtime - v4.0.15-41-g50ad6c05
 
 RuntimeError: /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395148 is not a pipestance directory
 
-2026-12-10 01:12:19 Shutting down.
+2026-12-10 16:45:48 Shutting down.
 Saving pipestance info to "SRR31395148/SRR31395148.mri.tgz"
 For assistance, upload this file to 10x Genomics by running:
 
