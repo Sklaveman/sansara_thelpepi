@@ -1,0 +1,22 @@
+[PASS] BAM: /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395148/outs/per_sample_outs/SRR31395148/sample_alignments.bam (10573.0 MB)
+[PASS] BAM index: /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395148/outs/per_sample_outs/SRR31395148/sample_alignments.bam.bai (7.4 MB)
+[PASS] filtered barcodes: /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395148/outs/filtered_feature_bc_matrix/barcodes.tsv.gz (0.0 MB)
+[PASS] filtered matrix: /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395148/outs/filtered_feature_bc_matrix/matrix.mtx.gz (20.8 MB)
+[PASS] loom: /projects/splicing/th_multiome_GSE282266/loom/SRR31395148.loom (23.9 MB)
+[PASS] author barcode list: data/barcodes/SRR31395148.tsv (0.0 MB)
+       authors' cells: 1137; Cell Ranger filtered cells: 2605
+[PASS] authors' cells found among Cell Ranger cells: 100.0% (PASS >= 90%, WARN >= 50%)
+       Cell Ranger cells not in the authors' list: 1468 (expected: Donor0, doublets, cells the authors removed)
+       Cells: 2605
+       Median UMI counts per cell: 4129
+       Median genes per cell: 1808
+       Confidently mapped to exonic regions: 0.27801168855293057
+       Confidently mapped to intronic regions: 0.5559884588687279
+       Mean reads per cell: 93929
+       Sequencing saturation: 0.8839321207075377
+       Valid barcodes: 0.9509392515364148
+       loom: 36601 genes x 1137 cells; layers ['', 'ambiguous', 'spliced', 'unspliced']; first ids ['SRR31395148:AACCTTGCATCCGTAAx', 'SRR31395148:AACATAGCAGGCCTTGx']
+[PASS] authors' cells present in the loom: 100.0% (PASS >= 90%, WARN >= 50%)
+[PASS] loom cells with any spliced/unspliced count: 100.0% (PASS >= 90%, WARN >= 50%)
+       median spliced / unspliced counts per cell: 706 / 2687; total unspliced/spliced = 3.71 (nuclei: more unspliced than spliced is normal)
+       summary: 0 FAIL, 0 WARN
