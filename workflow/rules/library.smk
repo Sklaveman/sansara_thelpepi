@@ -58,10 +58,10 @@ rule cellranger:
     priority: 3
     shell:
         # Snakemake pre-creates the empty output dirs {params.out}/{wildcards.srr}/outs/..., and Cell Ranger refuses a dir that is not a pipestance
-        # ("is not a pipestance directory"); delete only empty dirs (a real, interrupted pipestance is non-empty and Cell Ranger resumes it)
+        # ("is not a pipestance directory"); wipe the dir unless it holds a real pipestance (_invocation, unverified marker name), which Cell Ranger resumes
         """
         L=$PWD/{log}; mkdir -p {params.out}; cd {params.out}
-        find {wildcards.srr} -depth -type d -empty -delete 2>/dev/null || true
+        [ -e {wildcards.srr}/_invocation ] || rm -rf {wildcards.srr}
         cellranger count --id={wildcards.srr} --sample={wildcards.srr} --fastqs={params.fastqs} --transcriptome={params.ref} \
           --chemistry={params.chem} --localcores={threads} --create-bam=true --include-introns=true > $L 2>&1
         """
