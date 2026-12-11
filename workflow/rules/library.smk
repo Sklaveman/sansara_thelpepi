@@ -53,6 +53,7 @@ rule cellranger:
         matrix=[OUTS + f"/filtered_feature_bc_matrix/{f}" for f in ("matrix.mtx.gz", "barcodes.tsv.gz", "features.tsv.gz")],
     params: fastqs=D + "/fastq/{srr}/cr", out=D + "/cellranger", ref=config["cr_ref"], chem=config["chemistry"]
     threads: THREADS
+    resources: mem_mb=config["cr_mem_gb"] * 1000    # also passed as --localmem; peak memory not measured yet (benchmark misses Cell Ranger's workers)
     log: "log/{srr}/cellranger.log"
     benchmark: "results/{srr}/benchmark_cellranger.tsv"
     priority: 3
@@ -63,7 +64,7 @@ rule cellranger:
         L=$PWD/{log}; mkdir -p {params.out}; cd {params.out}
         [ -e {wildcards.srr}/_invocation ] || rm -rf {wildcards.srr}
         cellranger count --id={wildcards.srr} --sample={wildcards.srr} --fastqs={params.fastqs} --transcriptome={params.ref} \
-          --chemistry={params.chem} --localcores={threads} --create-bam=true --include-introns=true > $L 2>&1
+          --chemistry={params.chem} --localcores={threads} --localmem={config[cr_mem_gb]} --create-bam=true --include-introns=true > $L 2>&1
         """
 
 
@@ -86,6 +87,7 @@ rule velocyto:
         loom=D + "/loom/{srr}.loom",
         sorted=temp(SAMPLE + "/cellsorted_sample_alignments.bam"),
     threads: THREADS
+    resources: mem_mb=24000         # measured peak 20 GB (SRR31395148)
     log: "log/{srr}/velocyto.log"
     benchmark: "results/{srr}/benchmark_velocyto.tsv"
     priority: 4

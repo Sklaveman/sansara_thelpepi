@@ -5,4 +5,5 @@ chemistry: ARC-v1                                     # cellranger count --chemi
 sansara_dir: ../SANSARA                               # clone of EvgenEgorov/SANSARA, relative to the repo or absolute
 sansara_args: ""                                      # extra SANSARA flags, e.g. "--n-top-genes 3000"; they go last and override defaults
 threads: 8                                            # per heavy job (fasterq-dump, gzip, cellranger, velocyto); snakemake --cores caps the total
+cr_mem_gb: 64                                        # cellranger --localmem and its mem_mb claim; 10x-docs figure from memory, replace with the measured peak
 runs_file: data/metadata/rna_runs.txt                 # the 16 RNA runs, from scripts/select_runs.py
