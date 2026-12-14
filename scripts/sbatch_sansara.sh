@@ -12,3 +12,7 @@
 #SBATCH --gres=gpu:1
 
 pwd; hostname; date
+for i in {1..5}; do
+    echo "${i}"
+    sleep 5
+done
