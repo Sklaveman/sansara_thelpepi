@@ -50,7 +50,7 @@ conda activate sansara_env                         # activate it: the rules use 
 python tests/smoke.py                              # ~2 min, no downloads: synthetic data through the whole workflow
 snakemake -n --rerun-triggers mtime               # dry run
 snakemake results/SRR31395150/check_library.ok --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300   # try one library first
-snakemake libraries --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400   # stage 1: all libraries, no SANSARA
+snakemake libraries --cores 40 --rerun-triggers mtime --resources downloads=4 disk_gb=400 mem_mb=230000   # stage 1: all libraries, no SANSARA
 snakemake all --cores 8 --rerun-triggers mtime                                              # stage 2: SANSARA (+ whatever is missing)
 # the target goes right after `snakemake`: options like --resources swallow what follows them
 ```

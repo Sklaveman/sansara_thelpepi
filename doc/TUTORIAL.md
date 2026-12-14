@@ -46,7 +46,7 @@ Why that matters here: a rerun of `cellranger` is 1.5 h per library and of `velo
 ```bash
 snakemake -n --rerun-triggers mtime                                   # dry run of everything: lists jobs and why they would run
 snakemake results/SRR31395150/check_library.ok --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300   # one library
-snakemake all --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400 --keep-going                      # all libraries + SANSARA
+snakemake all --cores 40 --rerun-triggers mtime --resources downloads=4 disk_gb=400 mem_mb=230000 --keep-going                      # all libraries + SANSARA
 ```
 
 **Put the target first** (right after `snakemake`). `--rerun-triggers`, `--resources` and `--config` take several values, so a target written after them is swallowed as one of their values: `--resources downloads=1 disk_gb=300 results/x.ok` fails with `not enough values to unpack`, and `--rerun-triggers mtime libraries` with `invalid choice: 'libraries'`. Alternatively end the options with `--` and list the targets after it. No target means `all`.
@@ -65,10 +65,10 @@ The workflow has two stages, each with its own target. SANSARA never starts unle
 
 ```bash
 # stage 1 now, e.g. overnight in tmux
-snakemake libraries --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400 --keep-going
+snakemake libraries --cores 40 --rerun-triggers mtime --resources downloads=4 disk_gb=400 mem_mb=230000 --keep-going
 
 # a few libraries only: list several targets
-snakemake results/SRR31395148/check_library.ok results/SRR31395146/check_library.ok --cores 16 --rerun-triggers mtime --resources downloads=1 disk_gb=400
+snakemake results/SRR31395148/check_library.ok results/SRR31395146/check_library.ok --cores 40 --rerun-triggers mtime --resources downloads=4 disk_gb=400 mem_mb=230000
 
 # later, stage 2: check the plan first, it should list only merged_loom, sansara_inputs, sansara (and all)
 snakemake all -n --rerun-triggers mtime
@@ -77,8 +77,10 @@ snakemake all --cores 8 --rerun-triggers mtime
 
 Stage 2 needs the `check_library.ok` flag of **all 16** libraries (they gate the inputs). If a library is unfinished or failed, `snakemake all` will start its jobs too: read the dry-run before running. Running stage 1 first and stage 2 later is safe because finished outputs count as up to date (with `mtime`), and nothing is re-downloaded: the deleted `temp()` files are not needed for jobs that are already done.
 
-- `--cores N`: total CPUs Snakemake may use at once; keep it within your `srun` allocation. Heavy jobs use `threads` from the config (8), so `--cores 16` runs two at a time.
+- `--cores N`: total CPUs Snakemake may use at once; keep it within your `srun` allocation. Heavy jobs use `threads` from the config (8), so `--cores 16` runs two at a time (`--cores 40`: five, memory permitting).
 - `--resources downloads=1 disk_gb=N`: `sra` takes one `downloads`; `fastq` takes `disk_gb=160` (its peak disk use). With `disk_gb=300` at most one `fastq` job runs at a time, with 400 two. This only limits concurrent FASTQ conversions; it does not count BAMs or gzipped files waiting for Cell Ranger, so choose N with the free space in mind. Later rules have higher `priority`, so a started library is finished before a new one starts.
+- `--resources mem_mb=N`: `cellranger` claims `cr_mem_gb` GB (config, default 64; also passed to Cell Ranger as `--localmem`), `velocyto` claims 24 GB (measured peak 20 GB). Use N = node memory minus ~25 GB, e.g. `mem_mb=230000` for `srun --mem=256gb`. Without it Snakemake does not limit memory.
+- `downloads=N` only limits parallel `prefetch` jobs. Downloads can run ahead of processing (the `.sra` files wait on disk, ~9 GB each), so with `--cores` = heavy jobs x 8 + N a single library is processed at a time while several download. One download took 67 min, another 5.6 h, so more parallel downloads may help; not tested.
 - `--keep-going`: continue with other libraries when one fails.
 - Run it inside `tmux` or with `nohup` so it survives a dropped connection. If it was killed, the next start may say the directory is locked: `snakemake --unlock`.
 - Targets: a stage (`libraries`, `all`) or any output file, e.g. `results/SRR31395148/check_library.ok`, `<data_root>/loom/merged.loom`, `results/sansara_act/splice_aware_matrix.csv`; see the table below. No target means `all`.
@@ -96,7 +98,7 @@ Expected jobs: `barcodes` (writes all 16 lists; the content for the first is unc
 
 ### Second test: one fresh library
 
-`snakemake results/SRR31395148/check_library.ok --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300`. Its `results/SRR31395148/benchmark_*.tsv` files then give time and peak memory (`max_rss`) per step, which are not known yet.
+`snakemake results/SRR31395148/check_library.ok --cores 8 --rerun-triggers mtime --resources downloads=1 disk_gb=300`. Done (2026-12-10): prefetch 5 h 37 min, fasterq-dump + gzip 16 min, cellranger 1 h 59 min, velocyto 1 h 22 min with a peak of 20 GB (`max_rss`) and 1.8 cores on average. The `cellranger` benchmark is useless (44 MB, 0.2 s CPU): Cell Ranger's worker processes are not tracked, only the wall time is real; measure its memory with `top`/`ps` or `sacct` while it runs.
 
 ## Settings (`config/config.yaml`)
 
@@ -128,7 +130,7 @@ Override on the command line, e.g. `--config data_root=/other/path sansara_args=
 
 ```bash
 cellranger count --id=<SRR> --sample=<SRR> --fastqs=<fastq/SRR/cr> --transcriptome=<cr_ref> \
-  --chemistry=ARC-v1 --localcores=<threads> --create-bam=true --include-introns=true
+  --chemistry=ARC-v1 --localcores=<threads> --localmem=<cr_mem_gb> --create-bam=true --include-introns=true
 ```
 
 run from inside `data_root/cellranger`. This is where barcode matching and UMI deduplication happen. Outputs the workflow tracks: `outs/per_sample_outs/<SRR>/{sample_alignments.bam,.bai,metrics_summary.csv}` and `outs/filtered_feature_bc_matrix/{matrix.mtx.gz,barcodes.tsv.gz,features.tsv.gz}`.
@@ -136,8 +138,8 @@ run from inside `data_root/cellranger`. This is where barcode matching and UMI d
 - `--create-bam=true` must be explicit in Cell Ranger 11. The BAM is **never filtered or deleted**.
 - `--include-introns=true`: the data are nuclei (authors used cellranger-arc 2.0.2).
 - Measured for SRR31395150: 1 h 30 min including gzip; `outs` 25 GB including the velocyto copy (BAM 11 GB), everything else under 1 GB.
-- A killed run leaves `data_root/cellranger/<SRR>`; Cell Ranger decides whether it can resume it. Read its message, delete the folder if it refuses.
-- Memory use is not known yet: read `results/<SRR>/benchmark_cellranger.tsv` (`max_rss`); the Cell Ranger output is in `log/<SRR>/cellranger.log` after the first run.
+- Snakemake creates the empty `outs/...` folders before the job, which Cell Ranger refuses (`is not a pipestance directory`). The rule therefore deletes `data_root/cellranger/<SRR>` unless it contains `_invocation` (a real run, which Cell Ranger resumes; the marker name is unverified).
+- Memory use is not known: `--localmem` is `cr_mem_gb` (64, the 10x-docs figure from memory) and the benchmark does not see Cell Ranger's workers. Measure it on the server, then lower or raise `cr_mem_gb`. The Cell Ranger output is in `log/<SRR>/cellranger.log` after the first run.
 
 ### `barcodes`
 
