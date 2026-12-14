@@ -15,12 +15,12 @@ per library (16x):
 all libraries:
   barcodes (th_metadata + library_map -> data/barcodes/<SRR>.tsv, feeds velocyto)
   merged_loom ----------------------------------------------+
-  sansara_inputs (rest, act; needs every check_library.ok) --+--> sansara (rest, act) --> results/sansara_<cond>/splice_aware_matrix.csv
+  sansara_inputs (needs every check_library.ok) --+--> sansara --> results/sansara_all/splice_aware_matrix.csv
 ```
 
 The workflow is split by stage: `workflow/Snakefile` holds the shared settings, the tool check and the final target; `workflow/rules/library.smk` has the per-library rules (`sra`, `fastq`, `cellranger`, `barcodes`, `velocyto`, `check_library`); `workflow/rules/sansara.smk` has the SANSARA stage (`merged_loom`, `sansara_inputs`, `sansara`).
 
-Log files go to `log/` (`log/<SRR>/{prefetch,fasterq,cellranger,velocyto}.log`, `log/sansara_<cond>.log`), not to `results/`. Benchmarks (`benchmark_<step>.tsv`) and `check_library_<SRR>.txt` go to `results/<SRR>/`; SANSARA inputs and output to `results/sansara_<cond>/`. All of these stay in the repo. Heavy data goes to `data_root` (default `/projects/splicing/th_multiome_GSE282266`): `fastq/`, `cellranger/<SRR>/`, `loom/`.
+Log files go to `log/` (`log/<SRR>/{prefetch,fasterq,cellranger,velocyto}.log`, `log/sansara_all.log`), not to `results/`. Benchmarks (`benchmark_<step>.tsv`) and `check_library_<SRR>.txt` go to `results/<SRR>/`; SANSARA inputs and output to `results/sansara_all/`. All of these stay in the repo. Heavy data goes to `data_root` (default `/projects/splicing/th_multiome_GSE282266`): `fastq/`, `cellranger/<SRR>/`, `loom/`.
 
 ## Setup
 
@@ -59,9 +59,8 @@ The workflow has two stages, each with its own target. SANSARA never starts unle
 |---|---|---|
 | 1. libraries (`rules/library.smk`) | `libraries` | all 16 libraries: download -> FASTQ -> Cell Ranger -> velocyto -> check. No SANSARA job. |
 | 1, one library | `results/<SRR>/check_library.ok` | the same for one library (plus the shared `barcodes` job) |
-| 2. SANSARA (`rules/sansara.smk`) | `all` | merged loom, both contrasts' inputs, SANSARA. Libraries that are done are skipped. |
-| 2, one contrast | `results/sansara_act/splice_aware_matrix.csv` | the same for `act` only (also `rest`) |
-| 2, inputs only | `results/sansara_rest/counts.mtx results/sansara_act/counts.mtx` | `merged_loom` is not needed for these, only `sansara_inputs` |
+| 2. SANSARA (`rules/sansara.smk`) | `all` | merged loom, SANSARA inputs, SANSARA. Libraries that are done are skipped. |
+| 2, inputs only | `results/sansara_all/counts.mtx` | `merged_loom` is not needed for these, only `sansara_inputs` |
 
 ```bash
 # stage 1 now, e.g. overnight in tmux
@@ -83,7 +82,7 @@ Stage 2 needs the `check_library.ok` flag of **all 16** libraries (they gate the
 - `downloads=N` only limits parallel `prefetch` jobs. Downloads can run ahead of processing (the `.sra` files wait on disk, ~9 GB each), so with `--cores` = heavy jobs x 8 + N a single library is processed at a time while several download. One download took 67 min, another 5.6 h, so more parallel downloads may help; not tested.
 - `--keep-going`: continue with other libraries when one fails.
 - Run it inside `tmux` or with `nohup` so it survives a dropped connection. If it was killed, the next start may say the directory is locked: `snakemake --unlock`.
-- Targets: a stage (`libraries`, `all`) or any output file, e.g. `results/SRR31395148/check_library.ok`, `<data_root>/loom/merged.loom`, `results/sansara_act/splice_aware_matrix.csv`; see the table below. No target means `all`.
+- Targets: a stage (`libraries`, `all`) or any output file, e.g. `results/SRR31395148/check_library.ok`, `<data_root>/loom/merged.loom`, `results/sansara_all/splice_aware_matrix.csv`; see the table below. No target means `all`.
 - `--forcerun <rule>` redoes one rule. If `th_metadata.csv` or `library_map.csv` really change, use `--forcerun barcodes velocyto` (barcode lists and the GTF are `ancient()` inputs of velocyto, so merely rewriting them does not trigger a rerun).
 
 ### First test: the finished library 1
@@ -163,17 +162,17 @@ Checks that the BAM (+ index), filtered matrix, loom and barcode list exist; wha
 
 ### `merged_loom`, `sansara_inputs`
 
-`scripts/make_sansara_inputs.py` has three modes: `--loom-only` builds `merged.loom` (all 16 looms, `CellID` renamed to `<SRR>_<BC>-1`, because the loom drops the sample name); `--cond {rest,act} --skip-loom` builds one contrast.
+`scripts/make_sansara_inputs.py` has three modes: `--loom-only` builds `merged.loom` (all 16 looms, `CellID` renamed to `<SRR>_<BC>-1`, because the loom drops the sample name); `--skip-loom` builds the SANSARA inputs.
 
-- `rest`: `Naive_rest` vs `Th1/Th2/Th17_rest`. `act`: `Naive_act` vs `Th1/Th2/Th17_act` + `TEM_act` + `TEM_act2`. Treg and TCM are excluded.
+- Cells: `naive` = `Naive_rest`/`Naive_act`; `effector` = `Th1/Th2/Th17_rest`/`_act` + `TEM_act` + `TEM_act2`; `Treg`. TCM is excluded. Resting and activated cells go into one run, so their values share one model and one scale; `metadata.csv` has `group`, `condition` (`rest`/`act`/`Treg`) and `timepoint` to subset later.
 - Donor0 spike-in cells (`celltype_donor0 == "Donor0"`) are dropped from the inputs (they stay in the looms and BAMs).
 - Writes `counts.mtx` (genes x cells), `gene_names.csv` (one name per line; duplicates get `-1`, `-2`), `metadata.csv` (`barcode` column, all `th_metadata` columns, `group` = `naive`/`effector`).
 - Warns per run about authors' cells missing from the filtered matrix (they are dropped).
-- `merged.loom` contains all cells (also Treg, TCM, Donor0); only the counts and metadata are filtered. Snakemake deletes the old file before rebuilding, so a stale merge cannot be reused.
+- `merged.loom` contains all cells (also TCM, Donor0); only the counts and metadata are filtered. Snakemake deletes the old file before rebuilding, so a stale merge cannot be reused.
 
 ### `sansara`
 
-`python <sansara_dir>/pipeline/SANSARA_pipeline.py --loom-file merged.loom -wd results/sansara_<cond> --gene-names-file gene_names.csv --barcode-prefix "" --barcode-postfix "" <sansara_args>`. The empty prefix/postfix is deliberate (cells already have the same names in loom and metadata); the gene names file is passed explicitly because SANSARA's README gives a wrong default.
+`python <sansara_dir>/pipeline/SANSARA_pipeline.py --loom-file merged.loom -wd results/sansara_all --gene-names-file gene_names.csv --barcode-prefix "" --barcode-postfix "" <sansara_args>`. The empty prefix/postfix is deliberate (cells already have the same names in loom and metadata); the gene names file is passed explicitly because SANSARA's README gives a wrong default.
 
 SANSARA flags (from its CLI): `--n-top-genes` (default 20000), `--n-pcs` (30), `--n-neighbors` (30), `--n-samples` (25), `--latent-time-scaling` (20), `--min-shared-counts` (1), `--output-file` (`splice_aware_matrix.csv`). `python <sansara_dir>/pipeline/SANSARA_pipeline.py --help` is authoritative. It trains VeloVI on all cells in the folder; runtime and memory at tens of thousands of cells are untested.
 

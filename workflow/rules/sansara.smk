@@ -1,4 +1,4 @@
-# SANSARA stage, needs all libraries: merged loom -> per-contrast inputs (rest, act) -> SANSARA.
+# SANSARA stage, needs all libraries: merged loom -> one set of inputs (rest and act together) -> one SANSARA run.
 # Included by workflow/Snakefile after library.smk (it needs the check_library flags). Logs go to log/.
 
 rule merged_loom:
@@ -9,14 +9,14 @@ rule merged_loom:
 
 
 rule sansara_inputs:
-    # counts.mtx / gene_names.csv / metadata.csv for one contrast; Donor0 cells are dropped here
+    # counts.mtx / gene_names.csv / metadata.csv for all naive, effector and Treg cells; Donor0 cells are dropped here
     input:
         expand("results/{srr}/check_library.ok", srr=SRRS),
         "data/metadata/th_metadata.csv", "data/metadata/library_map.csv",
-    output: expand("results/sansara_{{cond}}/{f}", f=["counts.mtx", "gene_names.csv", "metadata.csv"])
+    output: expand("results/sansara_all/{f}", f=["counts.mtx", "gene_names.csv", "metadata.csv"])
     shell:
-        "python {SCRIPTS}/make_sansara_inputs.py --cond {wildcards.cond} --skip-loom --meta data/metadata"
-        " --cr-out {D}/cellranger --loom-dir {D}/loom --out results/sansara_{wildcards.cond}"
+        "python {SCRIPTS}/make_sansara_inputs.py --skip-loom --meta data/metadata"
+        " --cr-out {D}/cellranger --loom-dir {D}/loom --out results/sansara_all"
 
 
 rule sansara:
@@ -24,10 +24,11 @@ rule sansara:
     input:
         loom=D + "/loom/merged.loom",
         data=rules.sansara_inputs.output,
-    output: "results/sansara_{cond}/splice_aware_matrix.csv"
-    params: sansara=config["sansara_dir"], extra=config["sansara_args"], wd="results/sansara_{cond}"
-    log: "log/sansara_{cond}.log"
-    benchmark: "results/sansara_{cond}/benchmark_sansara.tsv"
+    output: "results/sansara_all/splice_aware_matrix.csv"
+    params: sansara=config["sansara_dir"], extra=config["sansara_args"], wd="results/sansara_all"
+    threads: THREADS    # snakemake sets OMP_NUM_THREADS to this (1 if unset)
+    log: "log/sansara_all.log"
+    benchmark: "results/sansara_all/benchmark_sansara.tsv"
     shell:
         """
         python {params.sansara}/pipeline/SANSARA_pipeline.py --loom-file {input.loom} -wd {params.wd} \

@@ -7,6 +7,7 @@ CLAUDE.md
 fig/
 eval/
 biblio/
+from_git/
 
 # macOS / python
 .DS_Store

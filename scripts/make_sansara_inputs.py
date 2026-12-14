@@ -1,7 +1,7 @@
-"""Build SANSARA inputs (counts.mtx, gene_names.csv, metadata.csv) for one contrast, plus the merged loom.
+"""Build SANSARA inputs (counts.mtx, gene_names.csv, metadata.csv) for one joint run over all cells used in DE, plus the merged loom.
 
 Cells are named <SRR>_<BC>-1 in metadata, counts and merged loom, so SANSARA needs no prefix/postfix.
-Donor0 spike-in cells are excluded. Groups: naive = Naive_<cond>; effector = Th1/Th2/Th17_<cond> and, for act, TEM_act + TEM_act2.
+Donor0 spike-in cells and TCM are excluded. Groups: naive = Naive_rest/act; effector = Th1/Th2/Th17_rest/act + TEM_act + TEM_act2; Treg.
 """
 import argparse
 import os
@@ -17,16 +17,13 @@ from scipy import io, sparse
 root = Path(__file__).resolve().parents[1]
 data = Path(os.environ.get("DATA_ROOT", "/projects/splicing/th_multiome_GSE282266"))  # same default as data_root in config/config.yaml
 ap = argparse.ArgumentParser()
-ap.add_argument("--cond", choices=["rest", "act"], help="contrast; required unless --loom-only")
-ap.add_argument("--loom-only", action="store_true", help="only build merged.loom (no contrast)")
-ap.add_argument("--skip-loom", action="store_true", help="build the contrast inputs but not merged.loom")
+ap.add_argument("--loom-only", action="store_true", help="only build merged.loom")
+ap.add_argument("--skip-loom", action="store_true", help="build the inputs but not merged.loom")
 ap.add_argument("--meta", default=str(root / "data/metadata"))
 ap.add_argument("--cr-out", default=os.environ.get("CR_OUT", str(data / "cellranger")))
 ap.add_argument("--loom-dir", default=os.environ.get("LOOM", str(data / "loom")))
-ap.add_argument("--out", default=None, help="default results/sansara_<cond>")
+ap.add_argument("--out", default=None, help="default results/sansara_all")
 a = ap.parse_args()
-if not a.loom_only and not a.cond:
-    ap.error("--cond is required unless --loom-only")
 meta, loom_dir = Path(a.meta), Path(a.loom_dir)
 lib_map = pd.read_csv(meta / "library_map.csv")
 
@@ -47,7 +44,7 @@ def merge_loom():
 if a.loom_only:
     merge_loom()
     raise SystemExit
-out = Path(a.out or root / f"results/sansara_{a.cond}"); out.mkdir(parents=True, exist_ok=True)
+out = Path(a.out or root / "results/sansara_all"); out.mkdir(parents=True, exist_ok=True)
 
 th = pd.read_csv(meta / "th_metadata.csv", index_col=0)
 run_of = dict(zip(lib_map["library_index"], lib_map["Run"]))
@@ -56,11 +53,11 @@ th["run"] = th.index.str.rsplit("-", n=1).str[1].astype(int).map(run_of)
 assert th["run"].notna().all(), "library_map does not cover all library indexes in th_metadata"
 th["barcode"] = th["run"] + "_" + th["bc"] + "-1"
 
-effector = {f"{t}_{a.cond}" for t in ("Th1", "Th2", "Th17")} | ({"TEM_act", "TEM_act2"} if a.cond == "act" else set())
-th["group"] = np.where(th["celltype"] == f"Naive_{a.cond}", "naive", np.where(th["celltype"].isin(effector), "effector", ""))
-# spike-in donor cells (celltype_donor0 == "Donor0") are dropped: one other individual, resting only
+effector = {f"{t}_{c}" for t in ("Th1", "Th2", "Th17") for c in ("rest", "act")} | {"TEM_act", "TEM_act2"}
+th["group"] = np.select([th["celltype"].isin({"Naive_rest", "Naive_act"}), th["celltype"].isin(effector), th["celltype"] == "Treg"], ["naive", "effector", "Treg"], default="")
+# spike-in donor cells (celltype_donor0 == "Donor0") are dropped: one other individual, unstimulated
 sel = th[(th["group"] != "") & (th["celltype_donor0"] != "Donor0")].set_index("barcode", drop=False)
-assert set(sel["group"]) == {"naive", "effector"}, f"missing group, got {set(sel['group'])}"
+assert set(sel["group"]) == {"naive", "effector", "Treg"}, f"missing group, got {set(sel['group'])}"
 
 # counts from each run's filtered matrix (genes x cells); keep only selected cells
 blocks, names, genes = [], [], None
@@ -79,7 +76,7 @@ X = sparse.hstack(blocks).tocoo()
 io.mmwrite(out / "counts.mtx", X)
 (out / "gene_names.csv").write_text("\n".join(anndata.utils.make_index_unique(pd.Index(genes))) + "\n")
 sel.loc[names].drop(columns=["bc"]).reset_index(drop=True).to_csv(out / "metadata.csv", index=False)
-print(f"{a.cond}: {X.shape[1]} cells x {X.shape[0]} genes -> {out}", sel.loc[names, "group"].value_counts().to_dict())
+print(f"{X.shape[1]} cells x {X.shape[0]} genes -> {out}", sel.loc[names, "group"].value_counts().to_dict())
 
 if not a.skip_loom:
     merge_loom()

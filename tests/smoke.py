@@ -32,7 +32,7 @@ lib_map = pd.DataFrame([(by_tp[tp].pop(), n) for n, (_, tp) in libs.items()], co
 lib_map.to_csv(meta / "library_map.csv", index=False)
 
 rng = np.random.default_rng(0)
-types = ["Naive_rest", "Naive_act", "Th1_rest", "Th17_act", "TEM_act", "TEM_act2", "TCM_act", "Treg"]
+types = ["Naive_rest", "Naive_act", "Th1_rest", "Th17_act", "Th2_act", "TEM_act", "TEM_act2", "TCM_act", "Treg"]
 rows = []
 for n, (donor, tp) in libs.items():
     for i, ct in enumerate(types * 2):
@@ -108,18 +108,17 @@ r = subprocess.run([sys.executable, str(S / "barcodes.py"), "--meta", str(meta),
 assert r.returncode != 0, "04 accepted a timepoint-mismatched library_map"
 lib_map.to_csv(meta / "library_map.csv", index=False)
 
-# 06 for both contrasts
-for cond in ("rest", "act"):
-    out = tmp / f"out_{cond}"
-    py("make_sansara_inputs.py", "--cond", cond, "--meta", meta, "--cr-out", cr, "--loom-dir", loomd, "--out", out)
-    md = pd.read_csv(out / "metadata.csv")
-    X = io.mmread(out / "counts.mtx")
-    names = (out / "gene_names.csv").read_text().split()
-    assert X.shape == (len(names), len(md)) and names == ["G1", "G2", "G3", "G3-1"], (X.shape, names)
-    assert "Donor0" not in set(md["celltype_donor0"])
-    assert set(md["group"]) == {"naive", "effector"} and md["barcode"].is_unique
-    bad = {"Treg", "TCM_act"} & set(md["celltype"]); assert not bad
-    assert ("TEM_act2" in set(md["celltype"])) == (cond == "act")
+# 06: one joint run
+out = tmp / "out_all"
+py("make_sansara_inputs.py", "--meta", meta, "--cr-out", cr, "--loom-dir", loomd, "--out", out)
+md = pd.read_csv(out / "metadata.csv")
+X = io.mmread(out / "counts.mtx")
+names = (out / "gene_names.csv").read_text().split()
+assert X.shape == (len(names), len(md)) and names == ["G1", "G2", "G3", "G3-1"], (X.shape, names)
+assert "Donor0" not in set(md["celltype_donor0"])
+assert set(md["group"]) == {"naive", "effector", "Treg"} and md["barcode"].is_unique
+assert set(md["celltype"]) == set(types) - {"TCM_act"}
+assert len(md) == ((th["celltype"] != "TCM_act") & (th["celltype_donor0"] != "Donor0")).sum()
 with loompy.connect(str(loomd / "merged.loom")) as ds:
     ids = set(ds.ca.CellID)
 assert set(md["barcode"]) <= ids, "metadata barcodes not found in merged loom"
@@ -146,7 +145,7 @@ else:
     wenv = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "FIX": str(tmp)}
     base = [snk, "-d", str(proj), "-s", str(root / "workflow/Snakefile"), "--rerun-triggers", "mtime", "--config",
             f"data_root={proj / 'big'}", f"cr_ref={tmp / 'ref'}", "threads=1"]
-    targets = [str(proj / "big/loom/merged.loom"), "results/sansara_rest/counts.mtx", "results/sansara_act/counts.mtx"]
+    targets = [str(proj / "big/loom/merged.loom"), "results/sansara_all/counts.mtx"]
     def snake(*extra, targets=targets):
         r = subprocess.run([*base, *extra, "--", *targets], env=wenv, capture_output=True, text=True, stdin=subprocess.DEVNULL)
         assert r.returncode == 0, "snakemake failed:\n" + (r.stdout + r.stderr)[-3000:]
@@ -166,11 +165,10 @@ else:
         for step in ("prefetch", "fasterq", "cellranger", "velocyto"):
             assert (proj / f"log/{run}/{step}.log").exists(), f"missing log/{run}/{step}.log"
         assert not list((proj / f"results/{run}").glob("*.log")), "logs belong in log/, not results/"
-    for cond in ("rest", "act"):
-        assert (proj / f"results/sansara_{cond}/metadata.csv").read_bytes() == (tmp / f"out_{cond}/metadata.csv").read_bytes()
+    assert (proj / "results/sansara_all/metadata.csv").read_bytes() == (tmp / "out_all/metadata.csv").read_bytes()
     assert "Nothing to be done" in snake("-n"), "second run is not a no-op (temp files missing must not trigger reruns)"
     for f in (proj / "data/barcodes").glob("*.tsv"): f.touch()   # newer barcode lists must not trigger velocyto reruns
     assert "Nothing to be done" in snake("-n"), "touching barcode lists triggers reruns"
-    snake("-n", targets=["results/sansara_rest/splice_aware_matrix.csv"])   # the SANSARA rule resolves (not run: no SANSARA locally)
+    snake("-n", targets=["results/sansara_all/splice_aware_matrix.csv"])   # the SANSARA rule resolves (not run: no SANSARA locally)
     print("snakemake workflow OK")
 print("SMOKE OK", tmp)

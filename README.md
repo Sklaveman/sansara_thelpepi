@@ -10,7 +10,7 @@ Pipeline that computes **splice-aware gene expression matrices (saGEX)** with [S
 - SRA BioProject **PRJNA1188017**, GEO series GSE282266: single-nucleus 10x Multiome (RNA + ATAC) of human CD4+ T cells, anti-CD3/CD28 activation time course (resting, 2.5 h, 5 h, 15 h) in 4 donors, 16 libraries. Only the 16 RNA runs are used; the ATAC and ChIP-seq runs are ignored.
 - Article: Katko et al., *Gene regulatory network determinants of rapid recall in human memory CD4+ T cells*, Cell Reports 45, 117103 (2026) (`biblio/data_article.pdf`).
 - Every library also contains ~8% cells from an unstimulated spike-in donor ("Donor0"). Those cells are **dropped** from the SANSARA inputs.
-- Cell labels come from the authors' processed data (`data/metadata/th_metadata.csv`, 53,049 cells, already filtered by the repo owner). Effectors are Th1, Th2, Th17 and the two TEM clusters (`TEM_act`, `TEM_act2`); naive are `Naive_rest` / `Naive_act`; TCM and Treg are excluded. There is no resting TEM label, so the resting contrast is naive vs Th1/Th2/Th17.
+- Cell labels come from the authors' processed data (`data/metadata/th_metadata.csv`, 53,049 cells, already filtered by the repo owner). Effectors are Th1, Th2, Th17 and the two TEM clusters (`TEM_act`, `TEM_act2`); naive are `Naive_rest` / `Naive_act`; `Treg` is kept for later analyses; TCM is excluded. SANSARA runs once on all of them, resting and activated together. There is no resting TEM label, so the resting contrast is naive vs Th1/Th2/Th17.
 
 ## Pipeline
 
@@ -18,7 +18,7 @@ A Snakemake workflow in two parts (`workflow/rules/library.smk`: per library; `w
 
 ```
 per library:  sra (prefetch) -> fastq (fasterq-dump, gzip) -> cellranger count (BAM kept) -> velocyto -> check_library
-all libraries: barcodes (from th_metadata) -> merged_loom + sansara_inputs (rest, act) -> sansara (rest, act)
+all libraries: barcodes (from th_metadata) -> merged_loom + sansara_inputs -> sansara (one run, all cells)
 ```
 
 Barcode matching and UMI deduplication happen inside `cellranger count`. BAM files are never filtered or deleted; cells are selected only through the barcode lists given to velocyto. The `.sra`, FASTQ and velocyto's sorted BAM are `temp()` and deleted after use, leaving about 12 GB per library.
@@ -31,7 +31,7 @@ Barcode matching and UMI deduplication happen inside `cellranger count`. BAM fil
 | `config/config.yaml` | `data_root`, `cr_ref`, `chemistry`, `sansara_dir`, `sansara_args`, `threads` |
 | `scripts/select_runs.py` | keep the 16 RNA-Seq runs from `SraRunTable.csv` (run once) |
 | `scripts/barcodes.py` | per-run barcode lists from `th_metadata.csv` |
-| `scripts/make_sansara_inputs.py` | `counts.mtx`, `gene_names.csv`, `metadata.csv` per contrast, and `merged.loom` |
+| `scripts/make_sansara_inputs.py` | `counts.mtx`, `gene_names.csv`, `metadata.csv` for the SANSARA run, and `merged.loom` |
 | `scripts/check_library.py` | validate the results of one library |
 | `scripts/check_adapters.sh` | standalone: FastQC on the cDNA read and soft-clipping in the BAM (is trimming needed?) |
 
@@ -67,8 +67,8 @@ The rest is in the tutorial.
 | `data/metadata/` | `SraRunTable.csv`, `SRR_Acc_List.txt` (also lists ATAC/ChIP runs, do not use directly), `th_metadata.csv`, `library_map.csv` (SRR to library index, from GEO sample titles), `rna_runs.{csv,txt}` |
 | `data/barcodes/` | per-run cell lists from `barcodes.py`, git-ignored |
 | `<data_root>/{fastq,cellranger,loom}` | heavy data, outside the repo; `data_root` defaults to `/projects/splicing/th_multiome_GSE282266` (`config/config.yaml`) |
-| `log/` | log files of every step: `log/<SRR>/{prefetch,fasterq,cellranger,velocyto}.log`, `log/sansara_<cond>.log` |
-| `results/<SRR>/` | per-library benchmarks (time, peak memory), check reports; `results/sansara_{rest,act}/` hold the SANSARA inputs and saGEX |
+| `log/` | log files of every step: `log/<SRR>/{prefetch,fasterq,cellranger,velocyto}.log`, `log/sansara_all.log` |
+| `results/<SRR>/` | per-library benchmarks (time, peak memory), check reports; `results/sansara_all/` holds the SANSARA inputs and saGEX |
 | `biblio/` | the data article |
 | `doc/` | `TUTORIAL.md` |
 | `fig/`, `eval/` | placeholders, currently empty |

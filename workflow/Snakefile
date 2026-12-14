@@ -1,7 +1,7 @@
 # SANSARA saGEX pipeline for PRJNA1188017 (RNA only). Run from the repo root, see doc/TUTORIAL.md.
 # This file holds what both parts share (config, paths, tool check, the final target); the rules are in:
 #   rules/library.smk  per library:   .sra -> FASTQ -> cellranger count (BAM kept) -> velocyto loom -> check
-#   rules/sansara.smk  all libraries: merged loom + per-contrast SANSARA inputs -> SANSARA (rest, act)
+#   rules/sansara.smk  all libraries: merged loom + SANSARA inputs -> one SANSARA run (all cells)
 # Files marked temp() are deleted as soon as the job that consumes them has succeeded (the working-set-only decision):
 # .sra, FASTQ and velocyto's cellsorted BAM. The Cell Ranger BAM, matrices, metrics and looms are never temp.
 import shutil
@@ -13,13 +13,12 @@ configfile: str(Path(workflow.basedir).parent / "config" / "config.yaml")
 D = config["data_root"].rstrip("/")
 SCRIPTS = Path(workflow.basedir).parent / "scripts"
 SRRS = [l.strip() for l in open(config["runs_file"]) if l.strip()]
-CONDS = ["rest", "act"]
 SAMPLE = D + "/cellranger/{srr}/outs/per_sample_outs/{srr}"   # Cell Ranger 11 layout
 OUTS = D + "/cellranger/{srr}/outs"
 THREADS = config["threads"]
 
 wildcard_constraints:
-    srr=r"SRR\d+", cond="rest|act"
+    srr=r"SRR\d+"
 
 
 onstart:
@@ -32,7 +31,7 @@ onstart:
 
 
 rule all:
-    input: expand("results/sansara_{cond}/splice_aware_matrix.csv", cond=CONDS)
+    input: "results/sansara_all/splice_aware_matrix.csv"
 
 
 include: "rules/library.smk"
