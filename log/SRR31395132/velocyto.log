@@ -1,0 +1,580 @@
+2026-12-11 22:34:38,243 - DEBUG - Using logic: Default
+2026-12-11 22:34:38,258 - INFO - Read 2541 cell barcodes from /home/adakhnovets/sansara_thelpepi/data/barcodes/SRR31395132.tsv
+2026-12-11 22:34:38,258 - DEBUG - Example of barcode: AAACAGCCAAATGCCC and cell_id: SRR31395132:AAACAGCCAAATGCCC-1
+2026-12-11 22:34:38,279 - DEBUG - Peeking into /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395132/outs/per_sample_outs/SRR31395132/sample_alignments.bam
+2026-12-11 22:34:38,655 - INFO - Starting the sorting process of /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395132/outs/per_sample_outs/SRR31395132/sample_alignments.bam the output will be at: /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395132/outs/per_sample_outs/SRR31395132/cellsorted_sample_alignments.bam
+2026-12-11 22:34:38,656 - INFO - Command being run is: samtools sort -l 7 -m 2048M -t CB -O BAM -@ 8 -o /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395132/outs/per_sample_outs/SRR31395132/cellsorted_sample_alignments.bam /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395132/outs/per_sample_outs/SRR31395132/sample_alignments.bam
+2026-12-11 22:34:38,656 - INFO - While the bam sorting happens do other things...
+2026-12-11 22:34:38,656 - INFO - Load the annotation from /projects/cdr3_common/reference/single_cell/human_GRCh38_ver_2020-A/genes/genes.gtf
+2026-12-11 22:34:45,699 - DEBUG - Parsing Chromosome GL000009.2 strand - [line 0]
+2026-12-11 22:34:45,700 - DEBUG - Done with GL000009.2- [line 7]
+2026-12-11 22:34:45,700 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,700 - DEBUG - Seen 1 genes until now
+2026-12-11 22:34:45,700 - DEBUG - Parsing Chromosome GL000194.1 strand - [line 8]
+2026-12-11 22:34:45,700 - DEBUG - Done with GL000194.1- [line 33]
+2026-12-11 22:34:45,700 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,700 - DEBUG - Seen 3 genes until now
+2026-12-11 22:34:45,700 - DEBUG - Parsing Chromosome GL000195.1 strand - [line 34]
+2026-12-11 22:34:45,700 - DEBUG - Done with GL000195.1- [line 43]
+2026-12-11 22:34:45,700 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,700 - DEBUG - Seen 4 genes until now
+2026-12-11 22:34:45,700 - DEBUG - Parsing Chromosome GL000195.1 strand + [line 44]
+2026-12-11 22:34:45,700 - DEBUG - Done with GL000195.1+ [line 57]
+2026-12-11 22:34:45,700 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,700 - DEBUG - Seen 5 genes until now
+2026-12-11 22:34:45,700 - DEBUG - Parsing Chromosome GL000205.2 strand - [line 58]
+2026-12-11 22:34:45,700 - DEBUG - Done with GL000205.2- [line 71]
+2026-12-11 22:34:45,700 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,700 - DEBUG - Seen 6 genes until now
+2026-12-11 22:34:45,700 - DEBUG - Parsing Chromosome GL000213.1 strand - [line 72]
+2026-12-11 22:34:45,701 - DEBUG - Done with GL000213.1- [line 120]
+2026-12-11 22:34:45,701 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,701 - DEBUG - Seen 7 genes until now
+2026-12-11 22:34:45,701 - DEBUG - Parsing Chromosome GL000218.1 strand - [line 121]
+2026-12-11 22:34:45,701 - DEBUG - Done with GL000218.1- [line 128]
+2026-12-11 22:34:45,701 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,701 - DEBUG - Seen 8 genes until now
+2026-12-11 22:34:45,701 - DEBUG - Parsing Chromosome GL000219.1 strand - [line 129]
+2026-12-11 22:34:45,701 - DEBUG - Done with GL000219.1- [line 141]
+2026-12-11 22:34:45,701 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,701 - DEBUG - Seen 9 genes until now
+2026-12-11 22:34:45,701 - DEBUG - Parsing Chromosome KI270711.1 strand - [line 142]
+2026-12-11 22:34:45,702 - DEBUG - Done with KI270711.1- [line 292]
+2026-12-11 22:34:45,702 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,702 - DEBUG - Seen 10 genes until now
+2026-12-11 22:34:45,702 - DEBUG - Parsing Chromosome KI270713.1 strand - [line 293]
+2026-12-11 22:34:45,702 - DEBUG - Done with KI270713.1- [line 300]
+2026-12-11 22:34:45,702 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,702 - DEBUG - Seen 11 genes until now
+2026-12-11 22:34:45,702 - DEBUG - Parsing Chromosome KI270713.1 strand + [line 301]
+2026-12-11 22:34:45,702 - DEBUG - Done with KI270713.1+ [line 307]
+2026-12-11 22:34:45,702 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,702 - DEBUG - Seen 12 genes until now
+2026-12-11 22:34:45,702 - DEBUG - Parsing Chromosome KI270721.1 strand + [line 308]
+2026-12-11 22:34:45,702 - DEBUG - Done with KI270721.1+ [line 323]
+2026-12-11 22:34:45,702 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,702 - DEBUG - Seen 13 genes until now
+2026-12-11 22:34:45,702 - DEBUG - Parsing Chromosome KI270726.1 strand + [line 324]
+2026-12-11 22:34:45,702 - DEBUG - Done with KI270726.1+ [line 334]
+2026-12-11 22:34:45,702 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,702 - DEBUG - Seen 15 genes until now
+2026-12-11 22:34:45,702 - DEBUG - Parsing Chromosome KI270727.1 strand - [line 335]
+2026-12-11 22:34:45,702 - DEBUG - Done with KI270727.1- [line 394]
+2026-12-11 22:34:45,702 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,702 - DEBUG - Seen 17 genes until now
+2026-12-11 22:34:45,702 - DEBUG - Parsing Chromosome KI270727.1 strand + [line 395]
+2026-12-11 22:34:45,703 - DEBUG - Done with KI270727.1+ [line 409]
+2026-12-11 22:34:45,703 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,703 - DEBUG - Seen 19 genes until now
+2026-12-11 22:34:45,703 - DEBUG - Parsing Chromosome KI270728.1 strand - [line 410]
+2026-12-11 22:34:45,703 - DEBUG - Done with KI270728.1- [line 486]
+2026-12-11 22:34:45,703 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,703 - DEBUG - Seen 21 genes until now
+2026-12-11 22:34:45,703 - DEBUG - Parsing Chromosome KI270728.1 strand + [line 487]
+2026-12-11 22:34:45,703 - DEBUG - Done with KI270728.1+ [line 523]
+2026-12-11 22:34:45,703 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,703 - DEBUG - Seen 25 genes until now
+2026-12-11 22:34:45,703 - DEBUG - Parsing Chromosome KI270731.1 strand - [line 524]
+2026-12-11 22:34:45,703 - DEBUG - Done with KI270731.1- [line 530]
+2026-12-11 22:34:45,703 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,703 - DEBUG - Seen 26 genes until now
+2026-12-11 22:34:45,703 - DEBUG - Parsing Chromosome KI270734.1 strand - [line 531]
+2026-12-11 22:34:45,704 - DEBUG - Done with KI270734.1- [line 599]
+2026-12-11 22:34:45,704 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,704 - DEBUG - Seen 27 genes until now
+2026-12-11 22:34:45,704 - DEBUG - Parsing Chromosome KI270734.1 strand + [line 600]
+2026-12-11 22:34:45,704 - DEBUG - Done with KI270734.1+ [line 622]
+2026-12-11 22:34:45,704 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:45,704 - DEBUG - Seen 29 genes until now
+2026-12-11 22:34:45,704 - DEBUG - Parsing Chromosome 1 strand - [line 623]
+2026-12-11 22:34:46,341 - DEBUG - Done with 1- [line 118876]
+2026-12-11 22:34:46,341 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:46,353 - DEBUG - Seen 1711 genes until now
+2026-12-11 22:34:46,354 - DEBUG - Parsing Chromosome 1 strand + [line 118877]
+2026-12-11 22:34:47,246 - DEBUG - Done with 1+ [line 253796]
+2026-12-11 22:34:47,247 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:47,260 - DEBUG - Seen 3439 genes until now
+2026-12-11 22:34:47,260 - DEBUG - Parsing Chromosome 10 strand - [line 253797]
+2026-12-11 22:34:47,448 - DEBUG - Done with 10- [line 304078]
+2026-12-11 22:34:47,448 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:47,452 - DEBUG - Seen 4100 genes until now
+2026-12-11 22:34:47,453 - DEBUG - Parsing Chromosome 10 strand + [line 304079]
+2026-12-11 22:34:47,640 - DEBUG - Done with 10+ [line 356023]
+2026-12-11 22:34:47,640 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:47,645 - DEBUG - Seen 4833 genes until now
+2026-12-11 22:34:47,645 - DEBUG - Parsing Chromosome 11 strand - [line 356024]
+2026-12-11 22:34:48,170 - DEBUG - Done with 11- [line 438038]
+2026-12-11 22:34:48,170 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:48,178 - DEBUG - Seen 5833 genes until now
+2026-12-11 22:34:48,178 - DEBUG - Parsing Chromosome 11 strand + [line 438039]
+2026-12-11 22:34:48,476 - DEBUG - Done with 11+ [line 521163]
+2026-12-11 22:34:48,476 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:48,484 - DEBUG - Seen 6898 genes until now
+2026-12-11 22:34:48,484 - DEBUG - Parsing Chromosome 12 strand - [line 521164]
+2026-12-11 22:34:49,035 - DEBUG - Done with 12- [line 601582]
+2026-12-11 22:34:49,035 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:49,043 - DEBUG - Seen 7848 genes until now
+2026-12-11 22:34:49,043 - DEBUG - Parsing Chromosome 12 strand + [line 601583]
+2026-12-11 22:34:49,365 - DEBUG - Done with 12+ [line 681983]
+2026-12-11 22:34:49,365 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:49,373 - DEBUG - Seen 8826 genes until now
+2026-12-11 22:34:49,373 - DEBUG - Parsing Chromosome 13 strand - [line 681984]
+2026-12-11 22:34:49,453 - DEBUG - Done with 13- [line 702449]
+2026-12-11 22:34:49,453 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:49,456 - DEBUG - Seen 9225 genes until now
+2026-12-11 22:34:49,456 - DEBUG - Parsing Chromosome 13 strand + [line 702450]
+2026-12-11 22:34:49,547 - DEBUG - Done with 13+ [line 726349]
+2026-12-11 22:34:49,547 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:49,549 - DEBUG - Seen 9614 genes until now
+2026-12-11 22:34:49,549 - DEBUG - Parsing Chromosome 14 strand - [line 726350]
+2026-12-11 22:34:50,008 - DEBUG - Done with 14- [line 770987]
+2026-12-11 22:34:50,008 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:50,013 - DEBUG - Seen 10373 genes until now
+2026-12-11 22:34:50,013 - DEBUG - Parsing Chromosome 14 strand + [line 770988]
+2026-12-11 22:34:50,207 - DEBUG - Done with 14+ [line 822908]
+2026-12-11 22:34:50,207 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:50,213 - DEBUG - Seen 11088 genes until now
+2026-12-11 22:34:50,213 - DEBUG - Parsing Chromosome 15 strand - [line 822909]
+2026-12-11 22:34:50,399 - DEBUG - Done with 15- [line 873715]
+2026-12-11 22:34:50,399 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:50,404 - DEBUG - Seen 11734 genes until now
+2026-12-11 22:34:50,404 - DEBUG - Parsing Chromosome 15 strand + [line 873716]
+2026-12-11 22:34:50,594 - DEBUG - Done with 15+ [line 923824]
+2026-12-11 22:34:50,595 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:50,600 - DEBUG - Seen 12355 genes until now
+2026-12-11 22:34:50,600 - DEBUG - Parsing Chromosome 16 strand - [line 923825]
+2026-12-11 22:34:50,802 - DEBUG - Done with 16- [line 979238]
+2026-12-11 22:34:50,802 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:50,808 - DEBUG - Seen 13151 genes until now
+2026-12-11 22:34:50,808 - DEBUG - Parsing Chromosome 16 strand + [line 979239]
+2026-12-11 22:34:51,407 - DEBUG - Done with 16+ [line 1052152]
+2026-12-11 22:34:51,407 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:51,414 - DEBUG - Seen 14004 genes until now
+2026-12-11 22:34:51,414 - DEBUG - Parsing Chromosome 17 strand - [line 1052153]
+2026-12-11 22:34:51,732 - DEBUG - Done with 17- [line 1140008]
+2026-12-11 22:34:51,732 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:51,741 - DEBUG - Seen 15039 genes until now
+2026-12-11 22:34:51,741 - DEBUG - Parsing Chromosome 17 strand + [line 1140009]
+2026-12-11 22:34:52,028 - DEBUG - Done with 17+ [line 1219447]
+2026-12-11 22:34:52,029 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:52,036 - DEBUG - Seen 15996 genes until now
+2026-12-11 22:34:52,036 - DEBUG - Parsing Chromosome 18 strand - [line 1219448]
+2026-12-11 22:34:52,136 - DEBUG - Done with 18- [line 1246083]
+2026-12-11 22:34:52,136 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:52,138 - DEBUG - Seen 16371 genes until now
+2026-12-11 22:34:52,138 - DEBUG - Parsing Chromosome 18 strand + [line 1246084]
+2026-12-11 22:34:52,225 - DEBUG - Done with 18+ [line 1269821]
+2026-12-11 22:34:52,225 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:52,228 - DEBUG - Seen 16777 genes until now
+2026-12-11 22:34:52,228 - DEBUG - Parsing Chromosome 19 strand - [line 1269822]
+2026-12-11 22:34:52,892 - DEBUG - Done with 19- [line 1350736]
+2026-12-11 22:34:52,892 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:52,901 - DEBUG - Seen 17790 genes until now
+2026-12-11 22:34:52,901 - DEBUG - Parsing Chromosome 19 strand + [line 1350737]
+2026-12-11 22:34:53,209 - DEBUG - Done with 19+ [line 1435648]
+2026-12-11 22:34:53,209 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:53,218 - DEBUG - Seen 18804 genes until now
+2026-12-11 22:34:53,218 - DEBUG - Parsing Chromosome 2 strand - [line 1435649]
+2026-12-11 22:34:53,619 - DEBUG - Done with 2- [line 1542996]
+2026-12-11 22:34:53,619 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:53,630 - DEBUG - Seen 20037 genes until now
+2026-12-11 22:34:53,630 - DEBUG - Parsing Chromosome 2 strand + [line 1542997]
+2026-12-11 22:34:53,996 - DEBUG - Done with 2+ [line 1642863]
+2026-12-11 22:34:53,996 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:54,008 - DEBUG - Seen 21345 genes until now
+2026-12-11 22:34:54,008 - DEBUG - Parsing Chromosome 20 strand - [line 1642864]
+2026-12-11 22:34:54,121 - DEBUG - Done with 20- [line 1672442]
+2026-12-11 22:34:54,121 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:54,124 - DEBUG - Seen 21828 genes until now
+2026-12-11 22:34:54,124 - DEBUG - Parsing Chromosome 20 strand + [line 1672443]
+2026-12-11 22:34:54,706 - DEBUG - Done with 20+ [line 1707817]
+2026-12-11 22:34:54,706 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:54,716 - DEBUG - Seen 22309 genes until now
+2026-12-11 22:34:54,716 - DEBUG - Parsing Chromosome 21 strand - [line 1707818]
+2026-12-11 22:34:54,793 - DEBUG - Done with 21- [line 1722798]
+2026-12-11 22:34:54,793 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:54,795 - DEBUG - Seen 22596 genes until now
+2026-12-11 22:34:54,795 - DEBUG - Parsing Chromosome 21 strand + [line 1722799]
+2026-12-11 22:34:54,872 - DEBUG - Done with 21+ [line 1738981]
+2026-12-11 22:34:54,872 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:54,874 - DEBUG - Seen 22864 genes until now
+2026-12-11 22:34:54,874 - DEBUG - Parsing Chromosome 22 strand - [line 1738982]
+2026-12-11 22:34:54,972 - DEBUG - Done with 22- [line 1765357]
+2026-12-11 22:34:54,972 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:54,974 - DEBUG - Seen 23260 genes until now
+2026-12-11 22:34:54,974 - DEBUG - Parsing Chromosome 22 strand + [line 1765358]
+2026-12-11 22:34:55,096 - DEBUG - Done with 22+ [line 1797598]
+2026-12-11 22:34:55,096 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:55,099 - DEBUG - Seen 23765 genes until now
+2026-12-11 22:34:55,099 - DEBUG - Parsing Chromosome 3 strand - [line 1797599]
+2026-12-11 22:34:55,433 - DEBUG - Done with 3- [line 1887377]
+2026-12-11 22:34:55,433 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:55,442 - DEBUG - Seen 24693 genes until now
+2026-12-11 22:34:55,442 - DEBUG - Parsing Chromosome 3 strand + [line 1887378]
+2026-12-11 22:34:55,770 - DEBUG - Done with 3+ [line 1977011]
+2026-12-11 22:34:55,771 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:55,779 - DEBUG - Seen 25658 genes until now
+2026-12-11 22:34:55,780 - DEBUG - Parsing Chromosome 4 strand - [line 1977012]
+2026-12-11 22:34:55,988 - DEBUG - Done with 4- [line 2034238]
+2026-12-11 22:34:55,988 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:55,993 - DEBUG - Seen 26401 genes until now
+2026-12-11 22:34:55,993 - DEBUG - Parsing Chromosome 4 strand + [line 2034239]
+2026-12-11 22:34:56,216 - DEBUG - Done with 4+ [line 2094594]
+2026-12-11 22:34:56,216 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:56,222 - DEBUG - Seen 27191 genes until now
+2026-12-11 22:34:56,222 - DEBUG - Parsing Chromosome 5 strand - [line 2094595]
+2026-12-11 22:34:56,455 - DEBUG - Done with 5- [line 2152660]
+2026-12-11 22:34:56,456 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:56,463 - DEBUG - Seen 28071 genes until now
+2026-12-11 22:34:56,463 - DEBUG - Parsing Chromosome 5 strand + [line 2152661]
+2026-12-11 22:34:57,243 - DEBUG - Done with 5+ [line 2218657]
+2026-12-11 22:34:57,244 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:57,251 - DEBUG - Seen 29002 genes until now
+2026-12-11 22:34:57,251 - DEBUG - Parsing Chromosome 6 strand - [line 2218658]
+2026-12-11 22:34:57,497 - DEBUG - Done with 6- [line 2284937]
+2026-12-11 22:34:57,497 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:57,504 - DEBUG - Seen 29928 genes until now
+2026-12-11 22:34:57,504 - DEBUG - Parsing Chromosome 6 strand + [line 2284938]
+2026-12-11 22:34:57,729 - DEBUG - Done with 6+ [line 2345240]
+2026-12-11 22:34:57,729 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:57,736 - DEBUG - Seen 30829 genes until now
+2026-12-11 22:34:57,736 - DEBUG - Parsing Chromosome 7 strand - [line 2345241]
+2026-12-11 22:34:57,966 - DEBUG - Done with 7- [line 2406845]
+2026-12-11 22:34:57,966 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:57,973 - DEBUG - Seen 31621 genes until now
+2026-12-11 22:34:57,973 - DEBUG - Parsing Chromosome 7 strand + [line 2406846]
+2026-12-11 22:34:58,225 - DEBUG - Done with 7+ [line 2476014]
+2026-12-11 22:34:58,226 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:58,233 - DEBUG - Seen 32515 genes until now
+2026-12-11 22:34:58,233 - DEBUG - Parsing Chromosome 8 strand - [line 2476015]
+2026-12-11 22:34:58,424 - DEBUG - Done with 8- [line 2527366]
+2026-12-11 22:34:58,424 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:58,430 - DEBUG - Seen 33270 genes until now
+2026-12-11 22:34:58,430 - DEBUG - Parsing Chromosome 8 strand + [line 2527367]
+2026-12-11 22:34:58,618 - DEBUG - Done with 8+ [line 2577021]
+2026-12-11 22:34:58,619 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:58,625 - DEBUG - Seen 34010 genes until now
+2026-12-11 22:34:58,625 - DEBUG - Parsing Chromosome 9 strand - [line 2577022]
+2026-12-11 22:34:58,793 - DEBUG - Done with 9- [line 2622811]
+2026-12-11 22:34:58,794 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:58,799 - DEBUG - Seen 34681 genes until now
+2026-12-11 22:34:58,799 - DEBUG - Parsing Chromosome 9 strand + [line 2622812]
+2026-12-11 22:34:58,983 - DEBUG - Done with 9+ [line 2672374]
+2026-12-11 22:34:58,983 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:58,988 - DEBUG - Seen 35329 genes until now
+2026-12-11 22:34:58,988 - DEBUG - Parsing Chromosome M strand - [line 2672375]
+2026-12-11 22:34:58,988 - DEBUG - Done with M- [line 2672379]
+2026-12-11 22:34:58,988 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:58,988 - DEBUG - Seen 35330 genes until now
+2026-12-11 22:34:58,988 - DEBUG - Parsing Chromosome M strand + [line 2672380]
+2026-12-11 22:34:58,988 - DEBUG - Done with M+ [line 2672445]
+2026-12-11 22:34:58,988 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:58,988 - DEBUG - Seen 35342 genes until now
+2026-12-11 22:34:58,988 - DEBUG - Parsing Chromosome X strand - [line 2672446]
+2026-12-11 22:34:59,145 - DEBUG - Done with X- [line 2716088]
+2026-12-11 22:34:59,145 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:59,149 - DEBUG - Seen 35884 genes until now
+2026-12-11 22:34:59,149 - DEBUG - Parsing Chromosome X strand + [line 2716089]
+2026-12-11 22:34:59,307 - DEBUG - Done with X+ [line 2760500]
+2026-12-11 22:34:59,308 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:59,312 - DEBUG - Seen 36490 genes until now
+2026-12-11 22:34:59,312 - DEBUG - Parsing Chromosome Y strand - [line 2760501]
+2026-12-11 22:34:59,322 - DEBUG - Done with Y- [line 2763031]
+2026-12-11 22:34:59,322 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:59,323 - DEBUG - Seen 36543 genes until now
+2026-12-11 22:34:59,323 - DEBUG - Parsing Chromosome Y strand + [line 2763032]
+2026-12-11 22:34:59,334 - DEBUG - Assigning indexes to genes
+2026-12-11 22:34:59,334 - DEBUG - Done with Y+ [line 2765967]
+2026-12-11 22:34:59,334 - DEBUG - Fixing corner cases of transcript models containg intron longer than 1000Kbp
+2026-12-11 22:35:00,977 - DEBUG - Generated 2411536 features corresponding to 199138 transcript models from /projects/cdr3_common/reference/single_cell/human_GRCh38_ver_2020-A/genes/genes.gtf
+2026-12-11 22:35:01,002 - INFO - Scan /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395132/outs/per_sample_outs/SRR31395132/sample_alignments.bam to validate intron intervals
+2026-12-11 22:35:04,625 - DEBUG - Reading /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395132/outs/per_sample_outs/SRR31395132/sample_alignments.bam
+2026-12-11 22:35:04,650 - DEBUG - Read first 0 million reads
+2026-12-11 22:35:04,650 - DEBUG - Marking up chromosome 1
+2026-12-11 22:36:18,398 - DEBUG - Read first 10 million reads
+2026-12-11 22:36:55,670 - DEBUG - Marking up chromosome 10
+2026-12-11 22:37:36,325 - DEBUG - Read first 20 million reads
+2026-12-11 22:37:48,637 - DEBUG - Marking up chromosome 11
+2026-12-11 22:39:05,071 - DEBUG - Read first 30 million reads
+2026-12-11 22:39:31,530 - DEBUG - Marking up chromosome 12
+2026-12-11 22:40:26,294 - DEBUG - Read first 40 million reads
+2026-12-11 22:40:41,905 - DEBUG - Marking up chromosome 13
+2026-12-11 22:41:14,084 - DEBUG - Marking up chromosome 14
+2026-12-11 22:41:43,644 - DEBUG - Read first 50 million reads
+2026-12-11 22:42:02,341 - DEBUG - Marking up chromosome 15
+2026-12-11 22:42:45,602 - DEBUG - Marking up chromosome 16
+2026-12-11 22:42:59,463 - DEBUG - Read first 60 million reads
+2026-12-11 22:43:30,374 - DEBUG - Marking up chromosome 17
+2026-12-11 22:44:13,160 - DEBUG - Read first 70 million reads
+2026-12-11 22:44:25,956 - DEBUG - Marking up chromosome 18
+[bam_sort_core] merging from 5 files and 8 in-memory blocks...
+2026-12-11 22:44:49,640 - DEBUG - Marking up chromosome 19
+2026-12-11 22:45:27,859 - DEBUG - Read first 80 million reads
+2026-12-11 22:45:29,689 - DEBUG - Marking up chromosome 2
+2026-12-11 22:46:47,841 - DEBUG - Read first 90 million reads
+2026-12-11 22:47:27,855 - DEBUG - Marking up chromosome 20
+2026-12-11 22:47:55,481 - DEBUG - Marking up chromosome 21
+2026-12-11 22:47:58,814 - DEBUG - Read first 100 million reads
+2026-12-11 22:48:22,162 - DEBUG - Marking up chromosome 22
+2026-12-11 22:48:40,507 - DEBUG - Marking up chromosome 3
+2026-12-11 22:49:08,513 - DEBUG - Read first 110 million reads
+2026-12-11 22:50:25,332 - DEBUG - Marking up chromosome 4
+2026-12-11 22:50:43,572 - DEBUG - Read first 120 million reads
+2026-12-11 22:51:24,169 - DEBUG - Marking up chromosome 5
+2026-12-11 22:52:05,281 - DEBUG - Read first 130 million reads
+2026-12-11 22:52:37,282 - DEBUG - Marking up chromosome 6
+2026-12-11 22:53:21,239 - DEBUG - Read first 140 million reads
+2026-12-11 22:54:21,090 - DEBUG - Marking up chromosome 7
+2026-12-11 22:54:41,462 - DEBUG - Read first 150 million reads
+2026-12-11 22:55:20,305 - DEBUG - Marking up chromosome 8
+2026-12-11 22:55:54,943 - DEBUG - Read first 160 million reads
+2026-12-11 22:56:28,830 - DEBUG - Marking up chromosome 9
+2026-12-11 22:57:05,957 - DEBUG - Marking up chromosome MT
+2026-12-11 22:57:05,957 - WARNING - The .bam file refers to a chromosome 'MT+' not present in the annotation (.gtf) file
+2026-12-11 22:57:05,957 - WARNING - The .bam file refers to a chromosome 'MT-' not present in the annotation (.gtf) file
+2026-12-11 22:57:17,259 - DEBUG - Read first 170 million reads
+2026-12-11 22:57:59,693 - DEBUG - Marking up chromosome X
+2026-12-11 22:58:11,246 - DEBUG - Read first 180 million reads
+2026-12-11 22:58:33,610 - DEBUG - Marking up chromosome Y
+2026-12-11 22:58:36,330 - DEBUG - Marking up chromosome KI270728.1
+2026-12-11 22:58:36,332 - DEBUG - Marking up chromosome KI270727.1
+2026-12-11 22:58:36,334 - DEBUG - Marking up chromosome KI270442.1
+2026-12-11 22:58:36,334 - WARNING - The .bam file refers to a chromosome 'KI270442.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,334 - WARNING - The .bam file refers to a chromosome 'KI270442.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,337 - DEBUG - Marking up chromosome KI270729.1
+2026-12-11 22:58:36,337 - WARNING - The .bam file refers to a chromosome 'KI270729.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,337 - WARNING - The .bam file refers to a chromosome 'KI270729.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,338 - DEBUG - Marking up chromosome GL000225.1
+2026-12-11 22:58:36,338 - WARNING - The .bam file refers to a chromosome 'GL000225.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,338 - WARNING - The .bam file refers to a chromosome 'GL000225.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,339 - DEBUG - Marking up chromosome KI270743.1
+2026-12-11 22:58:36,339 - WARNING - The .bam file refers to a chromosome 'KI270743.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,339 - WARNING - The .bam file refers to a chromosome 'KI270743.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,339 - DEBUG - Marking up chromosome GL000008.2
+2026-12-11 22:58:36,339 - WARNING - The .bam file refers to a chromosome 'GL000008.2+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,339 - WARNING - The .bam file refers to a chromosome 'GL000008.2-' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,341 - DEBUG - Marking up chromosome GL000009.2
+2026-12-11 22:58:36,341 - WARNING - The .bam file refers to a chromosome 'GL000009.2+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,343 - DEBUG - Marking up chromosome KI270722.1
+2026-12-11 22:58:36,343 - WARNING - The .bam file refers to a chromosome 'KI270722.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,343 - WARNING - The .bam file refers to a chromosome 'KI270722.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,343 - DEBUG - Marking up chromosome GL000194.1
+2026-12-11 22:58:36,343 - WARNING - The .bam file refers to a chromosome 'GL000194.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,364 - DEBUG - Marking up chromosome KI270742.1
+2026-12-11 22:58:36,364 - WARNING - The .bam file refers to a chromosome 'KI270742.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,364 - WARNING - The .bam file refers to a chromosome 'KI270742.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,366 - DEBUG - Marking up chromosome GL000205.2
+2026-12-11 22:58:36,366 - WARNING - The .bam file refers to a chromosome 'GL000205.2+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,404 - DEBUG - Marking up chromosome GL000195.1
+2026-12-11 22:58:36,408 - DEBUG - Marking up chromosome KI270736.1
+2026-12-11 22:58:36,408 - WARNING - The .bam file refers to a chromosome 'KI270736.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,408 - WARNING - The .bam file refers to a chromosome 'KI270736.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,409 - DEBUG - Marking up chromosome KI270733.1
+2026-12-11 22:58:36,409 - WARNING - The .bam file refers to a chromosome 'KI270733.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:36,409 - WARNING - The .bam file refers to a chromosome 'KI270733.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:37,966 - DEBUG - Marking up chromosome GL000224.1
+2026-12-11 22:58:37,966 - WARNING - The .bam file refers to a chromosome 'GL000224.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:37,966 - WARNING - The .bam file refers to a chromosome 'GL000224.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:37,968 - DEBUG - Marking up chromosome GL000219.1
+2026-12-11 22:58:37,968 - WARNING - The .bam file refers to a chromosome 'GL000219.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,011 - DEBUG - Marking up chromosome KI270719.1
+2026-12-11 22:58:38,011 - WARNING - The .bam file refers to a chromosome 'KI270719.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,011 - WARNING - The .bam file refers to a chromosome 'KI270719.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,015 - DEBUG - Marking up chromosome GL000216.2
+2026-12-11 22:58:38,015 - WARNING - The .bam file refers to a chromosome 'GL000216.2+' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,015 - WARNING - The .bam file refers to a chromosome 'GL000216.2-' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,015 - DEBUG - Marking up chromosome KI270712.1
+2026-12-11 22:58:38,015 - WARNING - The .bam file refers to a chromosome 'KI270712.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,015 - WARNING - The .bam file refers to a chromosome 'KI270712.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,016 - DEBUG - Marking up chromosome KI270706.1
+2026-12-11 22:58:38,016 - WARNING - The .bam file refers to a chromosome 'KI270706.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,016 - WARNING - The .bam file refers to a chromosome 'KI270706.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,019 - DEBUG - Marking up chromosome KI270744.1
+2026-12-11 22:58:38,019 - WARNING - The .bam file refers to a chromosome 'KI270744.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,019 - WARNING - The .bam file refers to a chromosome 'KI270744.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,020 - DEBUG - Marking up chromosome KI270734.1
+2026-12-11 22:58:38,020 - DEBUG - Marking up chromosome GL000213.1
+2026-12-11 22:58:38,021 - WARNING - The .bam file refers to a chromosome 'GL000213.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,021 - DEBUG - Marking up chromosome GL000220.1
+2026-12-11 22:58:38,021 - WARNING - The .bam file refers to a chromosome 'GL000220.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:38,021 - WARNING - The .bam file refers to a chromosome 'GL000220.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,957 - DEBUG - Marking up chromosome GL000218.1
+2026-12-11 22:58:46,957 - WARNING - The .bam file refers to a chromosome 'GL000218.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,967 - DEBUG - Marking up chromosome KI270749.1
+2026-12-11 22:58:46,967 - WARNING - The .bam file refers to a chromosome 'KI270749.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,967 - WARNING - The .bam file refers to a chromosome 'KI270749.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,968 - DEBUG - Marking up chromosome KI270741.1
+2026-12-11 22:58:46,968 - WARNING - The .bam file refers to a chromosome 'KI270741.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,968 - WARNING - The .bam file refers to a chromosome 'KI270741.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,969 - DEBUG - Marking up chromosome GL000221.1
+2026-12-11 22:58:46,969 - WARNING - The .bam file refers to a chromosome 'GL000221.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,969 - WARNING - The .bam file refers to a chromosome 'GL000221.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,973 - DEBUG - Marking up chromosome KI270750.1
+2026-12-11 22:58:46,973 - WARNING - The .bam file refers to a chromosome 'KI270750.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,973 - WARNING - The .bam file refers to a chromosome 'KI270750.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,973 - DEBUG - Marking up chromosome KI270519.1
+2026-12-11 22:58:46,973 - WARNING - The .bam file refers to a chromosome 'KI270519.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,973 - WARNING - The .bam file refers to a chromosome 'KI270519.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,974 - DEBUG - Marking up chromosome GL000214.1
+2026-12-11 22:58:46,974 - WARNING - The .bam file refers to a chromosome 'GL000214.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,974 - WARNING - The .bam file refers to a chromosome 'GL000214.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,974 - DEBUG - Marking up chromosome KI270438.1
+2026-12-11 22:58:46,974 - WARNING - The .bam file refers to a chromosome 'KI270438.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,974 - WARNING - The .bam file refers to a chromosome 'KI270438.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,975 - DEBUG - Marking up chromosome KI270737.1
+2026-12-11 22:58:46,975 - WARNING - The .bam file refers to a chromosome 'KI270737.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,975 - WARNING - The .bam file refers to a chromosome 'KI270737.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,976 - DEBUG - Marking up chromosome KI270738.1
+2026-12-11 22:58:46,976 - WARNING - The .bam file refers to a chromosome 'KI270738.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,976 - WARNING - The .bam file refers to a chromosome 'KI270738.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - DEBUG - Marking up chromosome KI270435.1
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'KI270435.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'KI270435.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - DEBUG - Marking up chromosome GL000208.1
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'GL000208.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'GL000208.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - DEBUG - Marking up chromosome KI270739.1
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'KI270739.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'KI270739.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - DEBUG - Marking up chromosome KI270757.1
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'KI270757.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'KI270757.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - DEBUG - Marking up chromosome KI270746.1
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'KI270746.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,977 - WARNING - The .bam file refers to a chromosome 'KI270746.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,979 - DEBUG - Marking up chromosome KI270753.1
+2026-12-11 22:58:46,979 - WARNING - The .bam file refers to a chromosome 'KI270753.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,979 - WARNING - The .bam file refers to a chromosome 'KI270753.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,979 - DEBUG - Marking up chromosome KI270726.1
+2026-12-11 22:58:46,979 - WARNING - The .bam file refers to a chromosome 'KI270726.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,980 - DEBUG - Marking up chromosome KI270711.1
+2026-12-11 22:58:46,980 - WARNING - The .bam file refers to a chromosome 'KI270711.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,986 - DEBUG - Marking up chromosome KI270745.1
+2026-12-11 22:58:46,986 - WARNING - The .bam file refers to a chromosome 'KI270745.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,986 - WARNING - The .bam file refers to a chromosome 'KI270745.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,987 - DEBUG - Marking up chromosome KI270714.1
+2026-12-11 22:58:46,987 - WARNING - The .bam file refers to a chromosome 'KI270714.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,987 - WARNING - The .bam file refers to a chromosome 'KI270714.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,988 - DEBUG - Marking up chromosome KI270732.1
+2026-12-11 22:58:46,988 - WARNING - The .bam file refers to a chromosome 'KI270732.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,988 - WARNING - The .bam file refers to a chromosome 'KI270732.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,988 - DEBUG - Marking up chromosome KI270713.1
+2026-12-11 22:58:46,991 - DEBUG - Marking up chromosome KI270724.1
+2026-12-11 22:58:46,991 - WARNING - The .bam file refers to a chromosome 'KI270724.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,991 - WARNING - The .bam file refers to a chromosome 'KI270724.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,991 - DEBUG - Marking up chromosome KI270720.1
+2026-12-11 22:58:46,991 - WARNING - The .bam file refers to a chromosome 'KI270720.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,991 - WARNING - The .bam file refers to a chromosome 'KI270720.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,992 - DEBUG - Marking up chromosome KI270723.1
+2026-12-11 22:58:46,992 - WARNING - The .bam file refers to a chromosome 'KI270723.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,992 - WARNING - The .bam file refers to a chromosome 'KI270723.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,992 - DEBUG - Marking up chromosome KI270718.1
+2026-12-11 22:58:46,992 - WARNING - The .bam file refers to a chromosome 'KI270718.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,992 - WARNING - The .bam file refers to a chromosome 'KI270718.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - DEBUG - Marking up chromosome KI270707.1
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270707.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270707.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - DEBUG - Marking up chromosome KI270512.1
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270512.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270512.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - DEBUG - Marking up chromosome KI270590.1
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270590.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270590.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - DEBUG - Marking up chromosome KI270467.1
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270467.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270467.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - DEBUG - Marking up chromosome KI270304.1
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270304.1+' not present in the annotation (.gtf) file
+2026-12-11 22:58:46,993 - WARNING - The .bam file refers to a chromosome 'KI270304.1-' not present in the annotation (.gtf) file
+2026-12-11 22:58:47,434 - DEBUG - Read first 190 million reads
+2026-12-11 22:58:53,656 - DEBUG - End of file. Reset index: start scanning from initial position.
+2026-12-11 22:58:53,656 - DEBUG - 9760 reads were skipped because no apropiate cell or umi barcode was found
+2026-12-11 22:58:53,657 - INFO - Now just waiting that the bam sorting process terminates
+2026-12-11 22:58:53,657 - INFO - bam file #0 has been sorted
+2026-12-11 22:58:53,657 - DEBUG - Start molecule counting!
+2026-12-11 22:58:57,127 - DEBUG - Features available for chromosomes : ['GL000009.2-', 'GL000194.1-', 'GL000195.1-', 'GL000195.1+', 'GL000205.2-', 'GL000213.1-', 'GL000218.1-', 'GL000219.1-', 'KI270711.1-', 'KI270713.1-', 'KI270713.1+', 'KI270721.1+', 'KI270726.1+', 'KI270727.1-', 'KI270727.1+', 'KI270728.1-', 'KI270728.1+', 'KI270731.1-', 'KI270734.1-', 'KI270734.1+', '1-', '1+', '10-', '10+', '11-', '11+', '12-', '12+', '13-', '13+', '14-', '14+', '15-', '15+', '16-', '16+', '17-', '17+', '18-', '18+', '19-', '19+', '2-', '2+', '20-', '20+', '21-', '21+', '22-', '22+', '3-', '3+', '4-', '4+', '5-', '5+', '6-', '6+', '7-', '7+', '8-', '8+', '9-', '9+', 'M-', 'M+', 'X-', 'X+', 'Y-', 'Y+']
+2026-12-11 22:58:57,128 - DEBUG - Mask available for chromosomes : []
+2026-12-11 22:58:57,128 - DEBUG - Summarizing the results of intron validation.
+2026-12-11 22:58:57,706 - DEBUG - Validated 340780 introns (of which unique intervals 105936) out of 1106199 total possible introns (considering each possible transcript models).
+2026-12-11 22:58:57,707 - DEBUG - Reading /projects/splicing/th_multiome_GSE282266/cellranger/SRR31395132/outs/per_sample_outs/SRR31395132/cellsorted_sample_alignments.bam
+2026-12-11 22:58:57,708 - DEBUG - Read first 0 million reads
+2026-12-11 22:59:42,310 - DEBUG - Counting for batch 1, containing 100 cells and 1918348 reads
+2026-12-11 23:00:33,104 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:00:57,452 - DEBUG - Read first 10 million reads
+2026-12-11 23:01:30,286 - DEBUG - Counting for batch 2, containing 100 cells and 2233514 reads
+2026-12-11 23:02:31,444 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:03:09,854 - DEBUG - Read first 20 million reads
+2026-12-11 23:03:26,725 - DEBUG - Counting for batch 3, containing 100 cells and 2185862 reads
+2026-12-11 23:04:23,465 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:05:11,851 - DEBUG - Counting for batch 4, containing 100 cells and 1869953 reads
+2026-12-11 23:06:00,514 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:06:13,904 - DEBUG - Read first 30 million reads
+2026-12-11 23:06:53,869 - DEBUG - Counting for batch 5, containing 100 cells and 2000743 reads
+2026-12-11 23:07:46,943 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:08:13,437 - DEBUG - Read first 40 million reads
+2026-12-11 23:08:43,412 - DEBUG - Counting for batch 6, containing 100 cells and 2053732 reads
+2026-12-11 23:09:37,356 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:10:13,687 - DEBUG - Read first 50 million reads
+2026-12-11 23:10:36,293 - DEBUG - Counting for batch 7, containing 100 cells and 2191249 reads
+2026-12-11 23:11:34,163 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:12:20,382 - DEBUG - Read first 60 million reads
+2026-12-11 23:12:27,448 - DEBUG - Counting for batch 8, containing 100 cells and 2108164 reads
+2026-12-11 23:13:23,337 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:14:18,596 - DEBUG - Counting for batch 9, containing 100 cells and 2273392 reads
+2026-12-11 23:15:21,920 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:15:37,380 - DEBUG - Read first 70 million reads
+2026-12-11 23:16:06,559 - DEBUG - Counting for batch 10, containing 100 cells and 1850179 reads
+2026-12-11 23:16:56,235 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:17:31,213 - DEBUG - Read first 80 million reads
+2026-12-11 23:17:48,142 - DEBUG - Counting for batch 11, containing 100 cells and 1881991 reads
+2026-12-11 23:18:38,593 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:19:25,619 - DEBUG - Read first 90 million reads
+2026-12-11 23:19:38,560 - DEBUG - Counting for batch 12, containing 100 cells and 2150321 reads
+2026-12-11 23:20:34,234 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:21:27,622 - DEBUG - Read first 100 million reads
+2026-12-11 23:21:32,605 - DEBUG - Counting for batch 13, containing 100 cells and 1984258 reads
+2026-12-11 23:22:28,997 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:23:17,568 - DEBUG - Counting for batch 14, containing 100 cells and 1992899 reads
+2026-12-11 23:24:12,930 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:24:29,432 - DEBUG - Read first 110 million reads
+2026-12-11 23:25:06,285 - DEBUG - Counting for batch 15, containing 100 cells and 1976072 reads
+2026-12-11 23:25:59,876 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:26:27,423 - DEBUG - Read first 120 million reads
+2026-12-11 23:26:49,701 - DEBUG - Counting for batch 16, containing 100 cells and 1923225 reads
+2026-12-11 23:27:40,542 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:28:22,456 - DEBUG - Read first 130 million reads
+2026-12-11 23:28:33,490 - DEBUG - Counting for batch 17, containing 100 cells and 1878464 reads
+2026-12-11 23:29:23,445 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:30:15,917 - DEBUG - Counting for batch 18, containing 100 cells and 1973357 reads
+2026-12-11 23:31:08,676 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:31:21,490 - DEBUG - Read first 140 million reads
+2026-12-11 23:32:00,777 - DEBUG - Counting for batch 19, containing 100 cells and 2004088 reads
+2026-12-11 23:32:54,479 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:33:19,038 - DEBUG - Read first 150 million reads
+2026-12-11 23:33:51,190 - DEBUG - Counting for batch 20, containing 100 cells and 2122771 reads
+2026-12-11 23:34:47,269 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:35:22,532 - DEBUG - Read first 160 million reads
+2026-12-11 23:35:42,407 - DEBUG - Counting for batch 21, containing 100 cells and 2182831 reads
+2026-12-11 23:36:42,928 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:37:28,237 - DEBUG - Read first 170 million reads
+2026-12-11 23:37:35,081 - DEBUG - Counting for batch 22, containing 100 cells and 2043648 reads
+2026-12-11 23:38:29,718 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:39:18,272 - DEBUG - Counting for batch 23, containing 100 cells and 2006816 reads
+2026-12-11 23:40:11,919 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:40:34,679 - DEBUG - Read first 180 million reads
+2026-12-11 23:41:04,114 - DEBUG - Counting for batch 24, containing 100 cells and 1866688 reads
+2026-12-11 23:41:54,339 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:42:29,428 - DEBUG - Read first 190 million reads
+2026-12-11 23:42:40,465 - DEBUG - Counting for batch 25, containing 100 cells and 2016188 reads
+2026-12-11 23:43:33,396 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:44:00,253 - DEBUG - Counting for batch 26, containing 41 cells and 866498 reads
+2026-12-11 23:44:23,721 - DEBUG - 0 reads not considered because fully enclosed in repeat masked regions
+2026-12-11 23:44:27,635 - DEBUG - 9760 reads were skipped because no apropiate cell or umi barcode was found
+2026-12-11 23:44:27,635 - DEBUG - Counting done!
+2026-12-11 23:44:27,656 - DEBUG - Generating output file /projects/splicing/th_multiome_GSE282266/loom/SRR31395132.loom
+2026-12-11 23:44:27,656 - DEBUG - Collecting row attributes
+2026-12-11 23:44:27,780 - DEBUG - Generating data table
+2026-12-11 23:44:28,803 - DEBUG - Writing loom file
+2026-12-11 23:44:29,360 - DEBUG - Creating converter from 5 to 3
+2026-12-11 23:44:29,360 - DEBUG - Creating converter from 3 to 5
+2026-12-11 23:44:34,104 - DEBUG - Terminated Succesfully!
