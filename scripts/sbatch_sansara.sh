@@ -1,19 +1,14 @@
-#!/bin/sh
-
-#SBATCH --job-name=TestingSBATCH                # Job name
-#SBATCH --cpus-per-task=1                       # Run on a single CPU
-#SBATCH --mem=1gb                               # Job memory request
-#SBATCH --time=00:05:00                         # Time limit hrs:min:sec
-#SBATCH --output=TestingSBATCH.%j.log                 # Standard output and error log
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=artemiydah@gmail.com
-#SBATCH --partition=short
-#SBATCH --constraint=gpu
+#!/bin/bash
+#SBATCH --job-name=sansara
+#SBATCH --partition=long
 #SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=256gb
+#SBATCH --time=35:00:00
+#SBATCH --output=log/sbatch_sansara.%j.log
 
-pwd; hostname; date
-for i in {1..5}; do
-    echo "${i}"
-    sleep 5
-done
-nvidia-smi
+source /home/adakhnovets/miniforge3/etc/profile.d/conda.sh
+conda activate sansara_env
+export PATH=/home/adakhnovets/tools/cellranger-11.0.0:$PATH
+
+snakemake all --cores 8 --rerun-triggers mtime
