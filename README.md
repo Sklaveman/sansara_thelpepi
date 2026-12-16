@@ -63,6 +63,7 @@ The rest is in the tutorial.
 |---|---|
 | `workflow/`, `config/`, `scripts/` | the Snakemake workflow, its settings, the Python scripts it calls |
 | `tests/smoke.py` | local smoke test (synthetic fixtures, real velocyto on tiny BAMs, the whole workflow with fake download and Cell Ranger tools) |
+| `R/make_seurat.R`, `tests/test_make_seurat.py` | one Seurat v5 object (53,049 cells; RNA counts + spliced/unspliced layers + saGEX assay) saved to `<data_root>/seurat/th_multiome.rds`; run `Rscript R/make_seurat.R` on the server (needs R packages Seurat, Matrix, data.table, rhdf5); local test on synthetic data |
 | `envs/` | the one conda environment (`sansara_env_mac.yml`, `sansara_env_linux.yml`; both include Snakemake 7.32.4) |
 | `data/metadata/` | `SraRunTable.csv`, `SRR_Acc_List.txt` (also lists ATAC/ChIP runs, do not use directly), `th_metadata.csv`, `library_map.csv` (SRR to library index, from GEO sample titles), `rna_runs.{csv,txt}` |
 | `data/barcodes/` | per-run cell lists from `barcodes.py`, git-ignored |
