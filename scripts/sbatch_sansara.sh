@@ -4,7 +4,7 @@
 #SBATCH --constraint=gpu
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=256gb
+#SBATCH --mem=96gb
 #SBATCH --time=35:00:00
 #SBATCH --output=log/sbatch_sansara.%j.log
 #SBATCH --mail-type=ALL
