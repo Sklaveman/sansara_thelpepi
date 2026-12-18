@@ -36,10 +36,13 @@ seurat_obj <- RunPCA(seurat_obj, assay = "saGEX", features = sagex_features, npc
 
 # R^2 of lm(PC ~ variable) = fraction of that PC's variance the variable explains (marginal, one variable at a time).
 # Weighted by each PC's own variance (Stdev()^2), so the result is the share of the variance of the top PCs.
-explained <- function(reduction, formula) {
-  pcs <- Embeddings(seurat_obj, reduction)                      # Embeddings(): cells x PCs matrix
-  pc_variance <- Stdev(seurat_obj, reduction = reduction)^2     # Stdev(): standard deviation of each PC
-  r2 <- apply(pcs, 2, function(pc) summary(lm(formula, data = cbind(pc = pc, meta)))$r.squared)
+explained <- function(reduction, formula, obj = seurat_obj, adjusted = FALSE) {
+  pcs <- Embeddings(obj, reduction)                      # Embeddings(): cells x PCs matrix
+  pc_variance <- Stdev(obj, reduction = reduction)^2     # Stdev(): standard deviation of each PC
+  meta <- droplevels(data.frame(lapply(obj@meta.data[, c("donor", "timepoint", "library", "celltype")], factor)))  # droplevels(): forget labels absent from these cells
+  if (any(sapply(meta[all.vars(formula)[-1]], nlevels) < 2)) return(NA_real_)  # a variable with a single level explains nothing
+  # adjusted R^2 subtracts what a variable with many levels (16 libraries) would explain by chance in few cells
+  r2 <- apply(pcs, 2, function(pc) { s <- summary(lm(formula, data = cbind(pc = pc, meta))); if (adjusted) s$adj.r.squared else s$r.squared })
   sum(r2 * pc_variance) / sum(pc_variance)
 }
 variance_table <- sapply(c(RNA = "pca_rna", saGEX = "pca_sagex"), function(reduction) c(
@@ -54,3 +57,27 @@ print(variance_table)
 
 # Save output table
 write.csv(variance_table, out_file)
+
+# ---- Within each cell type: the cell-type axis is gone, so what is left of donor / timepoint / library is not composition.
+# PCA is re-run on each cell type separately (HVGs, scaling and PCs all from that cell type's cells), adjusted R^2 is used.
+min_cells <- 300  # skip cell types with fewer cells: 16 libraries cannot be told apart in a handful of cells
+within_celltype <- do.call(rbind, lapply(sort(unique(seurat_obj$celltype)), function(ct) {
+  cells <- colnames(seurat_obj)[seurat_obj$celltype == ct]
+  if (length(cells) < min_cells) return(NULL)
+  sub_obj <- subset(seurat_obj, cells = cells)
+  DefaultAssay(sub_obj) <- "RNA"
+  sub_obj <- FindVariableFeatures(sub_obj, nfeatures = 2000, verbose = FALSE)
+  sub_obj <- RunPCA(ScaleData(sub_obj, verbose = FALSE), npcs = n_pcs, reduction.name = "pca_rna", verbose = FALSE)
+  sub_obj <- ScaleData(sub_obj, assay = "saGEX", features = sagex_features, verbose = FALSE)
+  sub_obj <- RunPCA(sub_obj, assay = "saGEX", features = sagex_features, npcs = n_pcs, reduction.name = "pca_sagex", verbose = FALSE)
+  reductions <- c(RNA = "pca_rna", saGEX = "pca_sagex")
+  do.call(rbind, lapply(names(reductions), function(assay) {
+    e <- function(f) explained(reductions[[assay]], f, obj = sub_obj, adjusted = TRUE)
+    data.frame(celltype = ct, assay = assay, n_cells = length(cells), donor = e(pc ~ donor), timepoint = e(pc ~ timepoint), library = e(pc ~ library),
+               library_beyond_donor_and_timepoint = e(pc ~ donor * timepoint) - e(pc ~ donor + timepoint))
+  }))
+}))
+within_celltype[, 4:7] <- round(within_celltype[, 4:7], 3)
+rownames(within_celltype) <- NULL
+print(within_celltype)
+write.csv(within_celltype, sub("\\.csv$", "_within_celltype.csv", out_file), row.names = FALSE)
