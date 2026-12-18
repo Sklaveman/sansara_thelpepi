@@ -115,10 +115,11 @@ md = pd.read_csv(out / "metadata.csv")
 X = io.mmread(out / "counts.mtx")
 names = (out / "gene_names.csv").read_text().split()
 assert X.shape == (len(names), len(md)) and names == ["G1", "G2", "G3", "G3-1"], (X.shape, names)
-assert "Donor0" not in set(md["celltype_donor0"])
-assert set(md["group"]) == {"naive", "effector", "Treg"} and md["barcode"].is_unique
-assert set(md["celltype"]) == set(types) - {"TCM_act"}
-assert len(md) == ((th["celltype"] != "TCM_act") & (th["celltype_donor0"] != "Donor0")).sum()
+assert set(md["group"]) == {"naive", "effector", "Treg", "Donor0"} and md["barcode"].is_unique
+d0 = th["celltype_donor0"] == "Donor0"
+assert (md["group"] == "Donor0").sum() == d0.sum(), "not all Donor0 cells kept"
+assert set(md.loc[md["group"] != "Donor0", "celltype"]) == set(types) - {"TCM_act"}  # TCM is dropped, except as Donor0 cells
+assert len(md) == ((th["celltype"] != "TCM_act") | d0).sum()
 with loompy.connect(str(loomd / "merged.loom")) as ds:
     ids = set(ds.ca.CellID)
 assert set(md["barcode"]) <= ids, "metadata barcodes not found in merged loom"

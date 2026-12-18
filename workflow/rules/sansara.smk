@@ -9,7 +9,7 @@ rule merged_loom:
 
 
 rule sansara_inputs:
-    # counts.mtx / gene_names.csv / metadata.csv for all naive, effector and Treg cells; Donor0 cells are dropped here
+    # counts.mtx / gene_names.csv / metadata.csv for all naive, effector and Treg cells plus the Donor0 spike-in cells (group Donor0, technical control)
     input:
         expand("results/{srr}/check_library.ok", srr=SRRS),
         "data/metadata/th_metadata.csv", "data/metadata/library_map.csv",

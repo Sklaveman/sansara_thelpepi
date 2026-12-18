@@ -165,7 +165,7 @@ Checks that the BAM (+ index), filtered matrix, loom and barcode list exist; wha
 `scripts/make_sansara_inputs.py` has three modes: `--loom-only` builds `merged.loom` (all 16 looms, `CellID` renamed to `<SRR>_<BC>-1`, because the loom drops the sample name); `--skip-loom` builds the SANSARA inputs.
 
 - Cells: `naive` = `Naive_rest`/`Naive_act`; `effector` = `Th1/Th2/Th17_rest`/`_act` + `TEM_act` + `TEM_act2`; `Treg`. TCM is excluded. Resting and activated cells go into one run, so their values share one model and one scale; `metadata.csv` has `group`, `condition` (`rest`/`act`/`Treg`) and `timepoint` to subset later.
-- Donor0 spike-in cells (`celltype_donor0 == "Donor0"`) are dropped from the inputs (they stay in the looms and BAMs).
+- Donor0 spike-in cells (`celltype_donor0 == "Donor0"`): all 1,527 are kept as group `Donor0` whatever their celltype (TCM_rest included), as a technical control that must be excluded from DE. They are in the looms and BAMs too.
 - Writes `counts.mtx` (genes x cells), `gene_names.csv` (one name per line; duplicates get `-1`, `-2`), `metadata.csv` (`barcode` column, all `th_metadata` columns, `group` = `naive`/`effector`).
 - Warns per run about authors' cells missing from the filtered matrix (they are dropped).
 - `merged.loom` contains all cells (also TCM, Donor0); only the counts and metadata are filtered. Snakemake deletes the old file before rebuilding, so a stale merge cannot be reused.

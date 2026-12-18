@@ -1,7 +1,8 @@
 """Build SANSARA inputs (counts.mtx, gene_names.csv, metadata.csv) for one joint run over all cells used in DE, plus the merged loom.
 
 Cells are named <SRR>_<BC>-1 in metadata, counts and merged loom, so SANSARA needs no prefix/postfix.
-Donor0 spike-in cells and TCM are excluded. Groups: naive = Naive_rest/act; effector = Th1/Th2/Th17_rest/act + TEM_act + TEM_act2; Treg.
+TCM is excluded. All Donor0 spike-in cells are kept as their own group "Donor0" (technical control, exclude them from DE).
+Groups: naive = Naive_rest/act; effector = Th1/Th2/Th17_rest/act + TEM_act + TEM_act2; Treg.
 """
 import argparse
 import os
@@ -55,9 +56,11 @@ th["barcode"] = th["run"] + "_" + th["bc"] + "-1"
 
 effector = {f"{t}_{c}" for t in ("Th1", "Th2", "Th17") for c in ("rest", "act")} | {"TEM_act", "TEM_act2"}
 th["group"] = np.select([th["celltype"].isin({"Naive_rest", "Naive_act"}), th["celltype"].isin(effector), th["celltype"] == "Treg"], ["naive", "effector", "Treg"], default="")
-# spike-in donor cells (celltype_donor0 == "Donor0") are dropped: one other individual, unstimulated
-sel = th[(th["group"] != "") & (th["celltype_donor0"] != "Donor0")].set_index("barcode", drop=False)
-assert set(sel["group"]) == {"naive", "effector", "Treg"}, f"missing group, got {set(sel['group'])}"
+# spike-in donor cells (celltype_donor0 == "Donor0"): one other, unstimulated individual. All are kept as their own group (whatever their
+# celltype, TCM_rest included) as a technical control; they must be excluded from every DE.
+th.loc[th["celltype_donor0"] == "Donor0", "group"] = "Donor0"
+sel = th[th["group"] != ""].set_index("barcode", drop=False)
+assert set(sel["group"]) == {"naive", "effector", "Treg", "Donor0"}, f"missing group, got {set(sel['group'])}"
 
 # counts from each run's filtered matrix (genes x cells); keep only selected cells
 blocks, names, genes = [], [], None

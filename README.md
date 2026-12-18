@@ -9,7 +9,7 @@ Pipeline that computes **splice-aware gene expression matrices (saGEX)** with [S
 
 - SRA BioProject **PRJNA1188017**, GEO series GSE282266: single-nucleus 10x Multiome (RNA + ATAC) of human CD4+ T cells, anti-CD3/CD28 activation time course (resting, 2.5 h, 5 h, 15 h) in 4 donors, 16 libraries. Only the 16 RNA runs are used; the ATAC and ChIP-seq runs are ignored.
 - Article: Katko et al., *Gene regulatory network determinants of rapid recall in human memory CD4+ T cells*, Cell Reports 45, 117103 (2026) (`biblio/data_article.pdf`).
-- Every library also contains ~8% cells from an unstimulated spike-in donor ("Donor0"). Those cells are **dropped** from the SANSARA inputs.
+- Every library also contains ~8% cells from an unstimulated spike-in donor ("Donor0"). They are **kept in the SANSARA run as their own group `Donor0`** (technical control). Exclude them from every DE.
 - Cell labels come from the authors' processed data (`data/metadata/th_metadata.csv`, 53,049 cells, already filtered by the repo owner). Effectors are Th1, Th2, Th17 and the two TEM clusters (`TEM_act`, `TEM_act2`); naive are `Naive_rest` / `Naive_act`; `Treg` is kept for later analyses; TCM is excluded. SANSARA runs once on all of them, resting and activated together. There is no resting TEM label, so the resting contrast is naive vs Th1/Th2/Th17.
 
 ## Pipeline
