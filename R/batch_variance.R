@@ -2,16 +2,24 @@
 # Done for the RNA assay (log-normalised counts) and for the saGEX assay, on the cells SANSARA ran on (group is not NA).
 # Use in RStudio: open the repo as a project (or setwd() to the repo root), edit the settings below, then Source the file.
 # Output: a table (printed and written as CSV) with the share of PC variance each variable explains.
-suppressPackageStartupMessages(library(Seurat))
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(dplyr)
+  library(tidyr)
+})
 
 # ---- settings
+setwd("/home/adakhnovets/sansara_thelpepi")
 rds_file <- "/projects/splicing/th_multiome_GSE282266/seurat/th_multiome.rds"  # output of R/make_seurat.R
 out_file <- "results/batch_variance.csv"                                      # relative to the working directory
 n_pcs <- 20
 
 seurat_obj <- readRDS(rds_file)
-seurat_obj <- subset(seurat_obj, cells = colnames(seurat_obj)[!is.na(seurat_obj$group)])  # subset(): keep the listed cells (same cells for both assays)
-seurat_obj$library <- sub(".*-", "", colnames(seurat_obj))  # barcode suffix N = one donor x timepoint = one library
+Idents(seurat_obj) <- "celltype"
+seurat_obj <- subset(seurat_obj, !is.na(group)) # subset(): keep the listed cells (same cells for both assays)
+seurat_obj@meta.data <- seurat_obj@meta.data %>% 
+  unite(library, donor, timepoint, sep = "_", remove = FALSE)
+# seurat_obj$library <- sub(".*-", "", colnames(seurat_obj))  # barcode suffix N = one donor x timepoint = one library
 meta <- seurat_obj@meta.data[, c("donor", "timepoint", "library", "celltype")]
 meta[] <- lapply(meta, factor)                              # factor(): treat the labels as categories, not numbers
 
@@ -43,5 +51,6 @@ variance_table <- sapply(c(RNA = "pca_rna", saGEX = "pca_sagex"), function(reduc
   library_beyond_donor_and_timepoint = explained(reduction, pc ~ donor * timepoint) - explained(reduction, pc ~ donor + timepoint)))
 variance_table <- round(variance_table, 3)
 print(variance_table)
-dir.create(dirname(out_file), recursive = TRUE, showWarnings = FALSE)
+
+# Save output table
 write.csv(variance_table, out_file)
