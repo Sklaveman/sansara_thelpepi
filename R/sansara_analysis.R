@@ -32,6 +32,7 @@ seurat_obj$author_nFeature_RNA <- NULL
 
 # Filter cells based on metadata from Barski et al.
 seurat_obj <- subset(seurat_obj, subset = !is.na(group))
+seurat_obj <- subset(seurat_obj, cells = colnames(seurat_obj)[seurat_obj$group != "Donor0"])
 seurat_obj@meta.data <- seurat_obj@meta.data %>% 
   unite(library, donor, timepoint, sep = "_", remove = FALSE)
 
@@ -55,64 +56,36 @@ gene_meta <- mcols(annotations) %>%
 # SECTION 1: RNA PREPROCESSING
 # ============================================================
 
-# Normalize RNA counts
-DefaultAssay(seurat_obj) <- "RNA"
-seurat_obj <- NormalizeData(
-  seurat_obj,
-  normalization.method = "LogNormalize",
-  scale.factor = 10000
-)
-
-# Scran-based HVG selection
-sce <- as.SingleCellExperiment(seurat_obj)
-dec <- scran::modelGeneVar(sce)
-hvgs_scran <- scran::getTopHVGs(dec, n = 3000)
-VariableFeatures(seurat_obj) <- hvgs_scran
-rm(sce, dec, hvgs_scran)
-
-# Scale data
-seurat_obj <- ScaleData(
-  seurat_obj,
-  features = Features(seurat_obj),
-  verbose = TRUE
-)
-
-# Run PCA
-seurat_obj <- RunPCA(
-  seurat_obj,
-  features = VariableFeatures(seurat_obj),
-  npcs = 20,
-  reduction.name = "pca_rna",
-  verbose = TRUE
-)
-# Determine significant PCs using elbow plot
-ElbowPlot(seurat_obj, ndims = 20, reduction = "pca_rna")
-n_pcs_rna <- 20
-
-# Cell cycle scoring. Score and inspect 
-cc_genes <- cc.genes.updated.2019 
-seurat_obj <- CellCycleScoring(
-  seurat_obj,
-  s.features = cc_genes$s.genes,
-  g2m.features = cc_genes$g2m.genes,
-  set.ident = FALSE
-)
-cat("Cell cycle phase distribution:\n")
-print(table(seurat_obj$Phase))
-
-# Plot PCA with CC grouping
-DimPlot(seurat_obj,
-        reduction = "pca_rna",
-        group.by= "Phase",
-        pt.size=0.5)
+reductions <- c(RNA = "pca_rna", saGEX = "pca_sagex")
+run_prepocessing <- function(obj, n_pcs=20) {
+  DefaultAssay(obj) <- "RNA"
+  obj <- NormalizeData(obj, verbose = FALSE)
+  sce <- as.SingleCellExperiment(obj)
+  dec <- scran::modelGeneVar(sce)
+  hvgs_scran <- scran::getTopHVGs(dec, n = 3000)
+  VariableFeatures(obj) <- hvgs_scran
+  obj <- RunPCA(ScaleData(obj, verbose = FALSE), npcs = n_pcs, reduction.name = "pca_rna", verbose = FALSE)
+  sagex_features <- rownames(obj[["saGEX"]])
+  obj <- ScaleData(obj, assay = "saGEX", features = sagex_features, verbose = FALSE)
+  RunPCA(obj, assay = "saGEX", features = sagex_features, npcs = n_pcs, reduction.name = "pca_sagex", verbose = FALSE)
+}
+seurat_obj <- run_prepocessing(seurat_obj)
 
 # Run UMAP on unintegrated RNA PCs
 seurat_obj <- RunUMAP(
   seurat_obj, 
   assay='RNA', 
   reduction='pca_rna',
-  dims=1:n_pcs_rna,
+  dims=1:20,
   reduction.name='umap_rna_raw')
+
+# Run UMAP on unintegrated saGEX PCs
+seurat_obj <- RunUMAP(
+  seurat_obj, 
+  assay='RNA', 
+  reduction='pca_sagex',
+  dims=1:20,
+  reduction.name='umap_sagex_raw')
 
 # Plot unintegrated UMAP
 color_palette <- c(
@@ -134,7 +107,7 @@ p1 <- DimPlot(
   reduction = "umap_rna_raw", 
   group.by="library",
   cols = color_palette,
-  pt.size=0.7) + NoLegend() + ggtitle('scRNA raw data')
+  pt.size=0.7) + ggtitle('scRNA raw data')
 
 p2 <- DimPlot(
   seurat_obj, 
@@ -153,7 +126,7 @@ seurat_obj <- RunHarmony(
   group.by.vars = "library",
   reduction = "pca_rna",
   reduction.save = "harmony_rna",
-  dims.use = 1:n_pcs_rna,
+  dims.use = 1:20,
   max_iter = 20,
   verbose = TRUE,
   assay.use = "RNA"
@@ -164,7 +137,7 @@ seurat_obj <- RunUMAP(
   seurat_obj, 
   assay='RNA', 
   reduction='harmony_rna',
-  dims=1:n_pcs_rna,
+  dims=1:20,
   reduction.name='umap_rna'
 )
 
@@ -176,7 +149,7 @@ p3 <- DimPlot(
   reduction = "umap_rna", 
   group.by="library",
   cols = color_palette,
-  pt.size=0.7) + ggtitle('Harmonized scRNA data')
+  pt.size=0.7) + NoLegend() + ggtitle('Harmonized scRNA data')
 
 p4 <- DimPlot(
   seurat_obj, 
@@ -185,11 +158,11 @@ p4 <- DimPlot(
   reduction = "umap_rna", 
   group.by="celltype",
   cols = color_palette,
-  pt.size=0.7) + ggtitle('Harmonized scRNA data')
+  pt.size=0.7) + NoLegend() + ggtitle('Harmonized scRNA data')
 
 umap.plots <- patchwork::wrap_plots( list(p1,p2,p3,p4), ncol = 2 )
 umap.plots 
-ggsave("fig/umap_plots.png", plot = umap.plots, width = 15, height = 10, dpi = 200)
+ggsave("fig/umap_rna_plots.png", plot = umap.plots, width = 15, height = 10, dpi = 200)
 
 
 
