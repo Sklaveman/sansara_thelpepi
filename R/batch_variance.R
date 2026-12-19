@@ -43,15 +43,29 @@ seurat_obj <- run_pca(seurat_obj)
 
 # R^2 of lm(PC ~ variable) = fraction of that PC's variance the variable explains (marginal, one variable at a time).
 # Weighted by each PC's own variance (Stdev()^2), so the result is the share of the variance of the top PCs.
-explained <- function(reduction, formula, obj = seurat_obj, adjusted = FALSE) {
+r2_per_pc <- function(reduction, formula, obj = seurat_obj, adjusted = FALSE) {
   pcs <- Embeddings(obj, reduction)                      # Embeddings(): cells x PCs matrix
-  pc_variance <- Stdev(obj, reduction = reduction)^2     # Stdev(): standard deviation of each PC
   meta <- droplevels(data.frame(lapply(obj@meta.data[, c("donor", "timepoint", "library", "celltype")], factor)))  # droplevels(): forget labels absent from these cells
-  if (any(sapply(meta[all.vars(formula)[-1]], nlevels) < 2)) return(NA_real_)  # a variable with a single level explains nothing
+  if (any(sapply(meta[all.vars(formula)[-1]], nlevels) < 2)) return(rep(NA_real_, ncol(pcs)))  # a variable with a single level explains nothing
   # adjusted R^2 subtracts what a variable with many levels (16 libraries) would explain by chance in few cells
-  r2 <- apply(pcs, 2, function(pc) { s <- summary(lm(formula, data = cbind(pc = pc, meta))); if (adjusted) s$adj.r.squared else s$r.squared })
-  sum(r2 * pc_variance) / sum(pc_variance)
+  apply(pcs, 2, function(pc) { s <- summary(lm(formula, data = cbind(pc = pc, meta))); if (adjusted) s$adj.r.squared else s$r.squared })
 }
+explained <- function(reduction, formula, obj = seurat_obj, adjusted = FALSE) {
+  pc_variance <- Stdev(obj, reduction = reduction)^2     # Stdev(): standard deviation of each PC
+  sum(r2_per_pc(reduction, formula, obj, adjusted) * pc_variance) / sum(pc_variance)
+}
+# the same adjusted R^2 without the averaging: one row per PC, with the PC's share of the variance of the top PCs
+per_pc <- function(obj, cells_used) {
+  do.call(rbind, lapply(names(reductions), function(assay) {
+    reduction <- reductions[[assay]]
+    pc_variance <- Stdev(obj, reduction = reduction)^2
+    r <- function(f) unname(r2_per_pc(reduction, f, obj = obj, adjusted = TRUE))
+    data.frame(cells_used = cells_used, assay = assay, PC = seq_along(pc_variance), variance_share = pc_variance / sum(pc_variance),
+               donor = r(pc ~ donor), timepoint = r(pc ~ timepoint), library = r(pc ~ library), celltype = r(pc ~ celltype),
+               library_beyond_donor_and_timepoint = r(pc ~ donor * timepoint) - r(pc ~ donor + timepoint))
+  }))
+}
+per_pc_list <- list(all = per_pc(seurat_obj, "all"))
 variance_table <- sapply(reductions, function(reduction) c(
   donor = explained(reduction, pc ~ donor),
   timepoint = explained(reduction, pc ~ timepoint),
@@ -72,6 +86,7 @@ within_celltype <- do.call(rbind, lapply(sort(unique(seurat_obj$celltype)), func
   cells <- colnames(seurat_obj)[seurat_obj$celltype == ct]
   if (length(cells) < min_cells) return(NULL)
   sub_obj <- run_pca(subset(seurat_obj, cells = cells))
+  per_pc_list[[ct]] <<- per_pc(sub_obj, ct)  # <<- : store in the list defined outside this function
   do.call(rbind, lapply(names(reductions), function(assay) {
     e <- function(f) explained(reductions[[assay]], f, obj = sub_obj, adjusted = TRUE)
     data.frame(celltype = ct, assay = assay, n_cells = length(cells), donor = e(pc ~ donor), timepoint = e(pc ~ timepoint), library = e(pc ~ library),
@@ -93,3 +108,10 @@ donor0_table <- data.frame(assay = names(reductions), n_cells = ncol(donor0_obj)
 rownames(donor0_table) <- NULL
 print(donor0_table)
 write.csv(donor0_table, sub("\\.csv$", "_donor0.csv", out_file), row.names = FALSE)
+
+# ---- Per-PC values of all analyses above (not printed: 40 rows per analysis)
+donor0_per_pc <- per_pc(donor0_obj, "Donor0_TCM_rest")
+donor0_per_pc[c("donor", "timepoint", "library_beyond_donor_and_timepoint")] <- NA  # Donor0 cells have no donor / timepoint of their own
+per_pc_table <- do.call(rbind, c(per_pc_list, list(donor0_per_pc)))
+per_pc_table[, 4:9] <- round(per_pc_table[, 4:9], 4)
+write.csv(per_pc_table, sub("\\.csv$", "_per_pc.csv", out_file), row.names = FALSE)
