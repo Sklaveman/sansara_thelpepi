@@ -1,5 +1,6 @@
 # How much of the variation in the leading PCs is explained by donor, timepoint, library (= "dataset") and cell type?
 # Done for the RNA assay (log-normalised counts) and for the saGEX assay, on the cells SANSARA ran on (group is not NA).
+# The Donor0 spike-in cells are left out of those tables and used only for the technical library test at the end.
 # Use in RStudio: open the repo as a project (or setwd() to the repo root), edit the settings below, then Source the file.
 # Output: a table (printed and written as CSV) with the share of PC variance each variable explains.
 suppressPackageStartupMessages({
@@ -20,19 +21,25 @@ seurat_obj <- subset(seurat_obj, !is.na(group)) # subset(): keep the listed cell
 seurat_obj@meta.data <- seurat_obj@meta.data %>% 
   unite(library, donor, timepoint, sep = "_", remove = FALSE)
 # seurat_obj$library <- sub(".*-", "", colnames(seurat_obj))  # barcode suffix N = one donor x timepoint = one library
-meta <- seurat_obj@meta.data[, c("donor", "timepoint", "library", "celltype")]
-meta[] <- lapply(meta, factor)                              # factor(): treat the labels as categories, not numbers
+
+# set the Donor0 TCM_rest cells aside for the technical test, then drop all Donor0 cells from the main analysis
+donor0_obj <- subset(seurat_obj, cells = colnames(seurat_obj)[seurat_obj$group == "Donor0" & seurat_obj$celltype == "TCM_rest"])
+seurat_obj <- subset(seurat_obj, cells = colnames(seurat_obj)[seurat_obj$group != "Donor0"])
 
 # RNA: NormalizeData() = log(1 + counts per 10,000); FindVariableFeatures() = 2,000 most variable genes;
 # ScaleData() = per gene z-score; RunPCA() = PCA on the scaled variable genes.
-DefaultAssay(seurat_obj) <- "RNA"
-seurat_obj <- NormalizeData(seurat_obj, verbose = FALSE)
-seurat_obj <- FindVariableFeatures(seurat_obj, nfeatures = 2000, verbose = FALSE)
-seurat_obj <- RunPCA(ScaleData(seurat_obj, verbose = FALSE), npcs = n_pcs, reduction.name = "pca_rna", verbose = FALSE)
-# saGEX: already continuous, so scale and run PCA on all of its features
-sagex_features <- rownames(seurat_obj[["saGEX"]])
-seurat_obj <- ScaleData(seurat_obj, assay = "saGEX", features = sagex_features, verbose = FALSE)
-seurat_obj <- RunPCA(seurat_obj, assay = "saGEX", features = sagex_features, npcs = n_pcs, reduction.name = "pca_sagex", verbose = FALSE)
+# saGEX: already continuous, so scale and run PCA on all of its features.
+reductions <- c(RNA = "pca_rna", saGEX = "pca_sagex")
+run_pca <- function(obj) {
+  DefaultAssay(obj) <- "RNA"
+  obj <- NormalizeData(obj, verbose = FALSE)
+  obj <- FindVariableFeatures(obj, nfeatures = 2000, verbose = FALSE)
+  obj <- RunPCA(ScaleData(obj, verbose = FALSE), npcs = n_pcs, reduction.name = "pca_rna", verbose = FALSE)
+  sagex_features <- rownames(obj[["saGEX"]])
+  obj <- ScaleData(obj, assay = "saGEX", features = sagex_features, verbose = FALSE)
+  RunPCA(obj, assay = "saGEX", features = sagex_features, npcs = n_pcs, reduction.name = "pca_sagex", verbose = FALSE)
+}
+seurat_obj <- run_pca(seurat_obj)
 
 # R^2 of lm(PC ~ variable) = fraction of that PC's variance the variable explains (marginal, one variable at a time).
 # Weighted by each PC's own variance (Stdev()^2), so the result is the share of the variance of the top PCs.
@@ -45,7 +52,7 @@ explained <- function(reduction, formula, obj = seurat_obj, adjusted = FALSE) {
   r2 <- apply(pcs, 2, function(pc) { s <- summary(lm(formula, data = cbind(pc = pc, meta))); if (adjusted) s$adj.r.squared else s$r.squared })
   sum(r2 * pc_variance) / sum(pc_variance)
 }
-variance_table <- sapply(c(RNA = "pca_rna", saGEX = "pca_sagex"), function(reduction) c(
+variance_table <- sapply(reductions, function(reduction) c(
   donor = explained(reduction, pc ~ donor),
   timepoint = explained(reduction, pc ~ timepoint),
   library = explained(reduction, pc ~ library),
@@ -64,13 +71,7 @@ min_cells <- 300  # skip cell types with fewer cells: 16 libraries cannot be tol
 within_celltype <- do.call(rbind, lapply(sort(unique(seurat_obj$celltype)), function(ct) {
   cells <- colnames(seurat_obj)[seurat_obj$celltype == ct]
   if (length(cells) < min_cells) return(NULL)
-  sub_obj <- subset(seurat_obj, cells = cells)
-  DefaultAssay(sub_obj) <- "RNA"
-  sub_obj <- FindVariableFeatures(sub_obj, nfeatures = 2000, verbose = FALSE)
-  sub_obj <- RunPCA(ScaleData(sub_obj, verbose = FALSE), npcs = n_pcs, reduction.name = "pca_rna", verbose = FALSE)
-  sub_obj <- ScaleData(sub_obj, assay = "saGEX", features = sagex_features, verbose = FALSE)
-  sub_obj <- RunPCA(sub_obj, assay = "saGEX", features = sagex_features, npcs = n_pcs, reduction.name = "pca_sagex", verbose = FALSE)
-  reductions <- c(RNA = "pca_rna", saGEX = "pca_sagex")
+  sub_obj <- run_pca(subset(seurat_obj, cells = cells))
   do.call(rbind, lapply(names(reductions), function(assay) {
     e <- function(f) explained(reductions[[assay]], f, obj = sub_obj, adjusted = TRUE)
     data.frame(celltype = ct, assay = assay, n_cells = length(cells), donor = e(pc ~ donor), timepoint = e(pc ~ timepoint), library = e(pc ~ library),
@@ -81,3 +82,14 @@ within_celltype[, 4:7] <- round(within_celltype[, 4:7], 3)
 rownames(within_celltype) <- NULL
 print(within_celltype)
 write.csv(within_celltype, sub("\\.csv$", "_within_celltype.csv", out_file), row.names = FALSE)
+
+# ---- Technical library effect: Donor0 TCM_rest cells are one person's resting cells, spiked into every library just before
+# nuclei prep, so donor and stimulation time cannot differ between libraries. Adjusted R^2 near 0 = no technical library effect.
+donor0_obj <- run_pca(donor0_obj)
+cells_per_library <- table(donor0_obj$library)
+donor0_table <- data.frame(assay = names(reductions), n_cells = ncol(donor0_obj), n_libraries = length(cells_per_library),
+                           min_cells_per_library = min(cells_per_library),
+                           library = round(sapply(reductions, explained, formula = pc ~ library, obj = donor0_obj, adjusted = TRUE), 3))
+rownames(donor0_table) <- NULL
+print(donor0_table)
+write.csv(donor0_table, sub("\\.csv$", "_donor0.csv", out_file), row.names = FALSE)
