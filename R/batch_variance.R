@@ -8,6 +8,8 @@
 # Use in RStudio: open the repo as a project (or setwd() to the repo root), edit the settings below, then Source the file.
 # Also tested: each cell's unspliced fraction, unspliced / (spliced + unspliced) UMIs over all genes (row
 # "unspliced_fraction"), because normalising each layer to its own total hides a difference in that balance.
+# Last: does saGEX PC1 follow a cell's unspliced fraction (*_correlation.csv), and how large are the library differences
+# in that fraction (*_fraction.csv, quartiles per library)?
 # Output: a table (printed and written as CSV) and the same values for every PC (*_per_pc.csv).
 suppressPackageStartupMessages({
   library(Seurat)
@@ -55,6 +57,8 @@ r2_per_pc <- function(obj, values, formula) {   # values: cells x variables matr
                function(pc) summary(lm(formula, data = cbind(pc = pc, meta)))$adj.r.squared))
 }
 
+fraction_list <- correlation_list <- list()   # filled inside the loop below
+
 # PCA is run separately for each of the two cell sets; one row per assay and PC (unspliced_fraction has one row, PC = 1)
 per_pc_table <- do.call(rbind, lapply(names(donor0_objs), function(cells_used) {
   obj <- run_pca(donor0_objs[[cells_used]])
@@ -64,6 +68,23 @@ per_pc_table <- do.call(rbind, lapply(names(donor0_objs), function(cells_used) {
   unspliced <- Matrix::colSums(LayerData(obj, assay = "RNA", layer = "unspliced"))
   values$unspliced_fraction <- cbind(unspliced / (spliced + unspliced))
   variances$unspliced_fraction <- 1                                                 # a single variable: its R^2 is the result
+  # correlation of unspliced fraction with saGEX PC1. resid(lm()) removes group means: pooled = cell type means only,
+  # within_library = cell type and library means, so only cells of the same library are compared.
+  # shortcut: saGEX is derived from spliced/unspliced counts, so some correlation is expected by construction
+  meta <- data.frame(library = obj$library, celltype = obj$celltype)
+  base <- if (length(unique(meta$celltype)) > 1) "celltype" else "1"                  # TCM_rest has one cell type
+  r_after <- function(terms) {
+    res <- function(x) resid(lm(reformulate(terms, "x"), data = cbind(meta, x = x), na.action = na.exclude))
+    round(cor(res(values$unspliced_fraction[, 1]), res(values$saGEX[, 1]), use = "complete.obs"), 3)
+  }
+  correlation_list[[cells_used]] <<- data.frame(cells_used = cells_used, n_cells = ncol(obj),   # <<- : store outside this function
+                                                pooled = r_after(base), within_library = r_after(c(base, "library")))
+  fraction_list[[cells_used]] <<- data.frame(library = obj$library, fraction = values$unspliced_fraction[, 1]) %>%
+    group_by(library) %>%
+    summarise(n_cells = n(), q25 = quantile(fraction, 0.25, na.rm = TRUE), median = median(fraction, na.rm = TRUE),
+              q75 = quantile(fraction, 0.75, na.rm = TRUE), .groups = "drop") %>%
+    mutate(cells_used = cells_used, .before = 1) %>%
+    data.frame()
   do.call(rbind, lapply(names(values), function(assay) {
     pc_variance <- variances[[assay]]
     r <- function(f) r2_per_pc(obj, values[[assay]], f)
@@ -85,3 +106,13 @@ write.csv(donor0_table, out_file, row.names = FALSE)
 
 per_pc_table[, c("variance_share", r2_columns)] <- round(per_pc_table[, c("variance_share", r2_columns)], 4)
 write.csv(per_pc_table, sub("\\.csv$", "_per_pc.csv", out_file), row.names = FALSE)
+
+# sign of a PC is arbitrary: only the size of r matters
+correlation_table <- do.call(rbind, c(correlation_list, make.row.names = FALSE))
+print(correlation_table)
+write.csv(correlation_table, sub("\\.csv$", "_correlation.csv", out_file), row.names = FALSE)
+
+fraction_table <- do.call(rbind, c(fraction_list, make.row.names = FALSE))
+fraction_table[, c("q25", "median", "q75")] <- round(fraction_table[, c("q25", "median", "q75")], 3)
+print(fraction_table)
+write.csv(fraction_table, sub("\\.csv$", "_fraction.csv", out_file), row.names = FALSE)
