@@ -272,11 +272,29 @@ variance.plot <- ggplot(subset(df, mean > 0 & variance > 0), aes(mean, variance,
 
 ggsave("fig/variance_plot.png", plot = variance.plot, width = 13, height = 5, dpi = 200)
 
+# Correlation check for the 4 donors' expression level against their difference
+per_donor_mean <- function(x) sapply(split(seq_along(libs), donor), function(i) rowMeans(x[, i]))
 
+res <- do.call(rbind, lapply(names(contrasts), function(name) {
+  a <- per_donor_mean(contrasts[[name]][[1]])            # features x 4 donors
+  b <- per_donor_mean(contrasts[[name]][[2]])
+  keep <- rowSums(a > 0 & b > 0) == 4                    # both groups expressed in all 4 donors
+  level <- ((a + b) / 2)[keep, ]
+  d <- (a - b)[keep, ]
+  d <- d * sign(rowMeans(d))                             # positive = the feature's usual direction
+  data.frame(contrast = name, feature = rownames(d),
+             r = sapply(seq_len(nrow(d)), function(i) cor(level[i, ], d[i, ], method = "spearman")))
+}))
 
+res %>% group_by(contrast) %>%
+  summarise(n_features = n(), median_r = median(r, na.rm = TRUE),
+            share_positive = mean(r > 0, na.rm = TRUE), share_negative = mean(r < 0, na.rm = TRUE))
 
+cor.hist.plots <- ggplot(res, aes(r)) +
+  geom_histogram(binwidth = 0.2, fill="steelblue") +
+  facet_wrap(~contrast) +
+  theme_bw()
 
-
-
+ggsave("fig/cor_hist_plot.png", plot = cor.hist.plots, width = 13, height = 5, dpi = 200)
 
 
