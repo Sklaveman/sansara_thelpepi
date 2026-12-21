@@ -71,6 +71,8 @@ run_prepocessing <- function(obj, n_pcs=20) {
 }
 seurat_obj <- run_prepocessing(seurat_obj)
 
+# ------------------- Check UMAPs for RNA ---------------------------------
+
 # Run UMAP on unintegrated RNA PCs
 seurat_obj <- RunUMAP(
   seurat_obj, 
@@ -78,14 +80,6 @@ seurat_obj <- RunUMAP(
   reduction='pca_rna',
   dims=1:20,
   reduction.name='umap_rna_raw')
-
-# Run UMAP on unintegrated saGEX PCs
-seurat_obj <- RunUMAP(
-  seurat_obj, 
-  assay='RNA', 
-  reduction='pca_sagex',
-  dims=1:20,
-  reduction.name='umap_sagex_raw')
 
 # Plot unintegrated UMAP
 color_palette <- c(
@@ -163,6 +157,125 @@ p4 <- DimPlot(
 umap.plots <- patchwork::wrap_plots( list(p1,p2,p3,p4), ncol = 2 )
 umap.plots 
 ggsave("fig/umap_rna_plots.png", plot = umap.plots, width = 15, height = 10, dpi = 200)
+
+# ----------------- Check UMAPs for saGEX matrix -------------------------------
+
+# Run UMAP on unintegrated saGEX PCs
+seurat_obj <- RunUMAP(
+  seurat_obj, 
+  assay='RNA', 
+  reduction='pca_sagex',
+  dims=1:20,
+  reduction.name='umap_sagex_raw')
+
+# Plot unintegrated UMAP
+p1 <- DimPlot(
+  seurat_obj, 
+  label = TRUE, 
+  repel = TRUE, 
+  reduction = "umap_sagex_raw", 
+  group.by="library",
+  cols = color_palette,
+  pt.size=0.7) + ggtitle('saGEX raw data')
+
+p2 <- DimPlot(
+  seurat_obj, 
+  label = TRUE, 
+  repel = TRUE, 
+  reduction = "umap_sagex_raw", 
+  group.by="celltype",
+  cols = color_palette,
+  pt.size=0.7) + ggtitle('saGEX raw data')
+
+# RNA Harmony Correction
+seurat_obj <- RunHarmony(
+  seurat_obj,
+  group.by.vars = "library",
+  reduction = "pca_sagex",
+  reduction.save = "harmony_sagex",
+  dims.use = 1:20,
+  max_iter = 20,
+  verbose = TRUE,
+  assay.use = "RNA"
+)
+
+# Run UMAP on Harmonized RNA PCs
+seurat_obj <- RunUMAP(
+  seurat_obj, 
+  assay='RNA', 
+  reduction='harmony_sagex',
+  dims=1:20,
+  reduction.name='umap_sagex'
+)
+
+# Plot Harmonized UMAP
+p3 <- DimPlot(
+  seurat_obj, 
+  label = TRUE, 
+  repel = TRUE, 
+  reduction = "umap_sagex", 
+  group.by="library",
+  cols = color_palette,
+  pt.size=0.7) + NoLegend() + ggtitle('Harmonized saGEX data')
+
+p4 <- DimPlot(
+  seurat_obj, 
+  label = TRUE, 
+  repel = TRUE, 
+  reduction = "umap_sagex", 
+  group.by="celltype",
+  cols = color_palette,
+  pt.size=0.7) + NoLegend() + ggtitle('Harmonized saGEX data')
+
+umap.plots <- patchwork::wrap_plots( list(p1,p2,p3,p4), ncol = 2 )
+umap.plots 
+ggsave("fig/umap_sagex_plots.png", plot = umap.plots, width = 15, height = 10, dpi = 200)
+
+# ============================================================
+# SECTION 2: EXPLORATORY DATA ANALYSIS
+# ============================================================
+
+# ------- Explore mean vs. variance relationship across splicing groups --------
+
+md <- seurat_obj@meta.data[seurat_obj$group %in% c("naive", "effector"), ]
+m <- LayerData(seurat_obj, assay = "saGEX", layer = "data")[, rownames(md)]
+
+# mean saGEX per library x group x state
+md$lib <- paste(md$donor, md$timepoint, sep = "|")
+md$state <- ifelse(grepl("rest", md$celltype), "rest", "act")
+pb <- sapply(split(rownames(md), paste(md$lib, md$group, md$state, sep = "|")),
+             function(cells) Matrix::rowMeans(m[, cells, drop = FALSE]))
+
+libs <- unique(md$lib)
+get <- function(group, state) pb[, paste(libs, group, state, sep = "|")]
+contrasts <- list(rest_naive_vs_eff = list(get("naive", "rest"), get("effector", "rest")),
+                  act_naive_vs_eff  = list(get("naive", "act"),  get("effector", "act")),
+                  naive_rest_vs_act = list(get("naive", "rest"), get("naive", "act")))
+
+# variance = across the 4 per-donor differences (what limma sees); mean = expression level
+donor <- sub("\\|.*", "", libs)
+df <- do.call(rbind, lapply(names(contrasts), function(name) {
+  a <- contrasts[[name]][[1]]
+  b <- contrasts[[name]][[2]]
+  per_donor <- sapply(split(seq_along(libs), donor), function(i) rowMeans((a - b)[, i]))
+  data.frame(contrast = name, type = sub(".*-", "", rownames(pb)),
+             mean = rowMeans(cbind(a, b)), variance = apply(per_donor, 1, var))
+}))
+
+variance.plot <- ggplot(subset(df, mean > 0 & variance > 0), aes(mean, variance, colour = type)) +
+  geom_point(size = 0.5, alpha = 0.3) +
+  geom_smooth(se = FALSE) +
+  scale_x_log10() +
+  scale_y_log10() +
+  facet_wrap(~contrast) +
+  theme_bw()
+
+ggsave("fig/variance_plot.png", plot = variance.plot, width = 13, height = 5, dpi = 200)
+
+
+
+
+
 
 
 
