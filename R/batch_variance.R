@@ -26,8 +26,6 @@ Idents(seurat_obj) <- "celltype"
 seurat_obj <- subset(seurat_obj, !is.na(group)) # subset(): keep the listed cells (same cells for both assays)
 seurat_obj@meta.data <- seurat_obj@meta.data %>% 
   unite(library, donor, timepoint, sep = "_", remove = FALSE)
-# seurat_obj$library <- sub(".*-", "", colnames(seurat_obj))  # barcode suffix N = one donor x timepoint = one library
-
 seurat_obj <- seurat_obj[, seurat_obj$group == "Donor0"]
 donor0_objs <- list(Donor0_TCM_rest = seurat_obj[, seurat_obj$celltype == "TCM_rest"], Donor0_all = seurat_obj)
 

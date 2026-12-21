@@ -1,5 +1,11 @@
 "cells_used","assay","n_cells","min_cells_per_library","celltype","library","celltype_and_library","library_beyond_celltype"
 "Donor0_TCM_rest","RNA",1005,26,NA,0.028,NA,NA
 "Donor0_TCM_rest","saGEX",1005,26,NA,0.263,NA,NA
+"Donor0_TCM_rest","spliced",1005,26,NA,0.095,NA,NA
+"Donor0_TCM_rest","unspliced",1005,26,NA,0.017,NA,NA
+"Donor0_TCM_rest","unspliced_fraction",1005,26,NA,0.415,NA,NA
 "Donor0_all","RNA",1527,51,0.158,0.022,0.181,0.023
 "Donor0_all","saGEX",1527,51,0.112,0.221,0.335,0.223
+"Donor0_all","spliced",1527,51,0.02,0.101,0.121,0.101
+"Donor0_all","unspliced",1527,51,0.145,0.015,0.16,0.015
+"Donor0_all","unspliced_fraction",1527,51,-0.002,0.41,0.409,0.411
