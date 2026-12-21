@@ -280,7 +280,7 @@ res <- do.call(rbind, lapply(names(contrasts), function(name) {
   b <- per_donor_mean(contrasts[[name]][[2]])
   keep <- rowSums(a > 0 & b > 0) == 4                    # both groups expressed in all 4 donors
   level <- ((a + b) / 2)[keep, ]
-  d <- (a - b)[keep, ]
+  d <- log2(a / b)[keep, ]
   d <- d * sign(rowMeans(d))                             # positive = the feature's usual direction
   data.frame(contrast = name, feature = rownames(d),
              r = sapply(seq_len(nrow(d)), function(i) cor(level[i, ], d[i, ], method = "spearman")))
@@ -295,6 +295,6 @@ cor.hist.plots <- ggplot(res, aes(r)) +
   facet_wrap(~contrast) +
   theme_bw()
 
-ggsave("fig/cor_hist_plot.png", plot = cor.hist.plots, width = 13, height = 5, dpi = 200)
+ggsave("fig/cor_hist_log_plot.png", plot = cor.hist.plots, width = 13, height = 5, dpi = 200)
 
 
