@@ -1,0 +1,17 @@
+"donor","group","total","detected","unspliced_share"
+"d1","effector_act",1.932,339,0.6077
+"d2","effector_act",2.409,350,0.2427
+"d3","effector_act",2.09,352,0.4137
+"d4","effector_act",2.124,353,0.3956
+"d1","effector_rest",1.447,237,0.4045
+"d2","effector_rest",1.785,243,0.1922
+"d3","effector_rest",1.498,235,0.2791
+"d4","effector_rest",1.617,229,0.2506
+"d1","naive_act",1.934,292,0.5813
+"d2","naive_act",2.349,296,0.3243
+"d3","naive_act",2.225,283,0.5119
+"d4","naive_act",2.25,300,0.4343
+"d1","naive_rest",1.326,221,0.4681
+"d2","naive_rest",1.6,227,0.2476
+"d3","naive_rest",1.384,216,0.3178
+"d4","naive_rest",1.482,216,0.2728
