@@ -53,6 +53,7 @@ fit_contrast <- function(a, b, c) {
   d <- log2(a + c) - log2(b + c)                                       # features x 16 libraries
   per_donor <- sapply(split(seq_along(libs), donor), function(i) rowMeans(d[, i]))  # features x 4 donors
   fit <- lmFit(per_donor)                                              # intercept only: tests mean difference = 0
+  fit$per_donor <- per_donor                                           # kept for the global-shift check below
   fit$Amean <- rowMeans(log2(cbind(a, b) + c))                         # expression level for the variance trend
   eBayes(fit, trend = TRUE, robust = TRUE)
 }
@@ -89,3 +90,17 @@ summary_table <- do.call(rbind, lapply(names(contrasts), function(name) {
 }))
 print(summary_table)
 write.csv(summary_table, "results/c_summary.csv", row.names = FALSE)
+
+# ---- global shift check: if most features move the same way, the groups differ in overall level (not feature by feature)
+# and limma would flag a large share of features. One row per c, contrast and donor; no shift = medians near 0, shares near 0.5.
+# top_half = the half of the features with the higher mean level, where c matters little.
+shift_table <- do.call(rbind, lapply(names(fits), function(key) {
+  f <- fits[[key]]
+  top <- f$Amean >= median(f$Amean)
+  data.frame(c = as.numeric(sub(" .*", "", key)), contrast = sub("^\\S+ ", "", key), donor = colnames(f$per_donor),
+             median_log2_diff = apply(f$per_donor, 2, median), share_positive = colMeans(f$per_donor > 0),
+             median_log2_diff_top_half = apply(f$per_donor[top, ], 2, median), share_positive_top_half = colMeans(f$per_donor[top, ] > 0))
+}))
+shift_table[, 4:7] <- round(shift_table[, 4:7], 3)
+print(subset(shift_table, c == c_values[2]))   # the second candidate (1e-6 by default); the CSV has all of them
+write.csv(shift_table, "results/c_global_shift.csv", row.names = FALSE)
