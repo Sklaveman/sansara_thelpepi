@@ -17,7 +17,7 @@ rds_file <- "/projects/splicing/th_multiome_GSE282266/seurat/th_multiome.rds"  #
 pseudocount <- 1e-6                         # same as R/DE_analysis.R
 min_samples <- 16
 fdr <- 0.05
-n_perm <- 10
+n_perm <- 100
 set.seed(1)
 
 # ---- cells and the real-label filter (same as R/DE_analysis.R)

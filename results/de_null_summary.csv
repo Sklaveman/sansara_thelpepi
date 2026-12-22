@@ -1,0 +1,7 @@
+"contrast","version","real_hits","shuffled_median","shuffled_max","shuffled_min_p"
+"act_naive_vs_eff","centered",981,0,1,1.30492129690372e-05
+"naive_rest_vs_act","centered",1216,0,0,3.41502292427464e-05
+"rest_naive_vs_eff","centered",956,0,0,4.97810507976466e-05
+"act_naive_vs_eff","uncentered",970,0,1,1.84246183672415e-05
+"naive_rest_vs_act","uncentered",1252,0,0,3.25002744314461e-05
+"rest_naive_vs_eff","uncentered",981,0,0,4.6665555550996e-05
