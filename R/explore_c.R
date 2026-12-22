@@ -45,7 +45,7 @@ hist.plot <- ggplot(data.frame(mean = nonzero_means), aes(mean)) +
   geom_vline(xintercept = c_values, colour = "red", linetype = "dashed") +
   theme_bw()
 
-ggsave("fig/c_distribution.png", plot = , width = 6, height = 4)
+ggsave("fig/c_distribution.png", plot = hist.plot, width = 6, height = 4)
 print(quantile(nonzero_means, c(0.01, 0.05, 0.25, 0.5, 0.75, 0.95)))
 
 # ---- for each c and contrast: log2 differences within each library, averaged per donor, then limma
