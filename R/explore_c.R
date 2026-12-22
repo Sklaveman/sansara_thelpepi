@@ -39,9 +39,13 @@ cat(sum(keep), "of", length(keep), "features kept\n")
 
 # ---- where do the non-zero sample means lie? (candidate c values should sit inside this range)
 nonzero_means <- pb[pb > 0]
-ggsave("fig/c_distribution.png", width = 6, height = 4,
-       ggplot(data.frame(mean = nonzero_means), aes(mean)) + geom_histogram(bins = 60) + scale_x_log10() +
-         geom_vline(xintercept = c_values, colour = "red", linetype = "dashed"))
+hist.plot <- ggplot(data.frame(mean = nonzero_means), aes(mean)) + 
+  geom_histogram(bins = 60, fill="steelblue", col = "black") + 
+  scale_x_log10() +
+  geom_vline(xintercept = c_values, colour = "red", linetype = "dashed") +
+  theme_bw()
+
+ggsave("fig/c_distribution.png", plot = , width = 6, height = 4)
 print(quantile(nonzero_means, c(0.01, 0.05, 0.25, 0.5, 0.75, 0.95)))
 
 # ---- for each c and contrast: log2 differences within each library, averaged per donor, then limma
@@ -63,10 +67,14 @@ trend <- do.call(rbind, lapply(names(fits), function(key) {
              mean_log2 = f$Amean, variance = f$sigma^2, trend = f$s2.prior)
 }))
 trend$c <- factor(trend$c)
-ggsave("fig/c_variance_trend.png", width = 12, height = 9,
-       ggplot(subset(trend, variance > 0), aes(mean_log2, variance)) +
-         geom_point(size = 0.3, alpha = 0.3) + geom_line(aes(y = trend), colour = "red") +
-         scale_y_log10() + facet_grid(c ~ contrast, labeller = label_both))
+variance.trend.plot <- ggplot(subset(trend, variance > 0), aes(mean_log2, variance)) +
+  geom_point(size = 0.3, alpha = 0.3) + 
+  geom_line(aes(y = trend), colour = "red") +
+  scale_y_log10() + 
+  facet_grid(c ~ contrast, labeller = label_both) +
+  theme_bw()
+
+ggsave("fig/c_variance_trend.png", plot = variance.trend.plot, width = 12, height = 9)
 
 # ---- summary per c and contrast. n_hits is for information only, do not choose c by it
 top_features <- function(f, n = 50) rownames(f)[order(f$p.value)][seq_len(n)]
