@@ -92,15 +92,33 @@ print(summary_table)
 write.csv(summary_table, "results/c_summary.csv", row.names = FALSE)
 
 # ---- global shift check: if most features move the same way, the groups differ in overall level (not feature by feature)
-# and limma would flag a large share of features. One row per c, contrast and donor; no shift = medians near 0, shares near 0.5.
-# top_half = the half of the features with the higher mean level, where c matters little.
+# and limma would flag a large share of features. One row per c, contrast, donor and feature type; no shift = medians near 0,
+# shares near 0.5. top_half = the half of the features with the higher mean level, where c matters little.
+# features = all, or only the _spliced / _unspliced ones: a shift in one type only would point at the spliced/unspliced balance.
+is_unspliced <- grepl("-unspliced$", rownames(fits[[1]]$per_donor))
+feature_sets <- list(all = rep(TRUE, length(is_unspliced)), spliced = !is_unspliced, unspliced = is_unspliced)
 shift_table <- do.call(rbind, lapply(names(fits), function(key) {
   f <- fits[[key]]
-  top <- f$Amean >= median(f$Amean)
-  data.frame(c = as.numeric(sub(" .*", "", key)), contrast = sub("^\\S+ ", "", key), donor = colnames(f$per_donor),
-             median_log2_diff = apply(f$per_donor, 2, median), share_positive = colMeans(f$per_donor > 0),
-             median_log2_diff_top_half = apply(f$per_donor[top, ], 2, median), share_positive_top_half = colMeans(f$per_donor[top, ] > 0))
+  do.call(rbind, lapply(names(feature_sets), function(type) {
+    d <- f$per_donor[feature_sets[[type]], ]
+    top <- f$Amean[feature_sets[[type]]] >= median(f$Amean[feature_sets[[type]]])
+    data.frame(c = as.numeric(sub(" .*", "", key)), contrast = sub("^\\S+ ", "", key), donor = colnames(d), features = type,
+               median_log2_diff = apply(d, 2, median), share_positive = colMeans(d > 0),
+               median_log2_diff_top_half = apply(d[top, ], 2, median), share_positive_top_half = colMeans(d[top, ] > 0))
+  }))
 }))
-shift_table[, 4:7] <- round(shift_table[, 4:7], 3)
+shift_table[, 5:8] <- round(shift_table[, 5:8], 3)
+rownames(shift_table) <- NULL
 print(subset(shift_table, c == c_values[2]))   # the second candidate (1e-6 by default); the CSV has all of them
 write.csv(shift_table, "results/c_global_shift.csv", row.names = FALSE)
+
+# ---- per-cell totals by donor and group (naive/effector x rest/act): is one group simply lower overall?
+# total = sum of saGEX over all features of a cell, detected = number of features with a non-zero value,
+# unspliced_share = unspliced part of the total. Medians over the cells of that donor and group.
+cell_stats <- data.frame(donor = md$donor, group = paste(md$group, md$state, sep = "_"),
+                         total = Matrix::colSums(m), detected = Matrix::colSums(m != 0))
+cell_stats$unspliced_share <- Matrix::colSums(m[grepl("-unspliced$", rownames(m)), ]) / cell_stats$total
+cell_totals <- aggregate(cbind(total, detected, unspliced_share) ~ donor + group, data = cell_stats, FUN = median)
+cell_totals[, 3:5] <- signif(cell_totals[, 3:5], 4)
+print(cell_totals)
+write.csv(cell_totals, "results/c_cell_totals.csv", row.names = FALSE)
