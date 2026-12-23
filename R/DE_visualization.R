@@ -1,5 +1,5 @@
 # Plots of selected genes for the three DE contrasts, in the style of the SANSARA article (Fig. 3f dot-heatmap, 3h violins):
-#   violin: rows = splicing-unaware (RNA counts), unspliced, spliced; columns = genes; red bar = median
+#   violin: rows = splicing-unaware (RNA counts), unspliced, spliced; columns = genes; red bar = median (VlnPlot_scCustom, plot_median)
 #   dot-heatmap: left = unaware, right = aware (unspliced and spliced row per gene); dot size = % of cells expressing the gene,
 #   colour = average expression centred on the mean of the groups (red: unaware and spliced, blue: unspliced)
 # Expression = log(1 + counts per 10,000) of the RNA counts / spliced / unspliced layers (not saGEX). The article figures were most
@@ -11,6 +11,7 @@
 suppressPackageStartupMessages({
   library(Seurat)
   library(ggplot2)
+  library(scCustomize)
   library(patchwork)
   library(ComplexHeatmap)
   library(circlize)
@@ -43,9 +44,9 @@ plot_violin <- function(name, groups, genes) {
   o$grp <- factor(o$grp, levels = groups)
   plots <- list()
   for (r in names(rows)) for (g in genes)
-    plots[[paste(r, g)]] <- VlnPlot(o, features = g, assay = rows[[r]], layer = "data", group.by = "grp", pt.size = 0,
-                                    cols = rep(fills[[rows[[r]]]], length(groups))) +
-      stat_summary(fun = median, geom = "crossbar", colour = "red", width = 0.6, linewidth = 0.4) +
+    plots[[paste(r, g)]] <- VlnPlot_scCustom(o, features = g, assay = rows[[r]], layer = "data", group.by = "grp", pt.size = 0,
+                                             colors_use = rep(fills[[rows[[r]]]], length(groups)), plot_median = TRUE, median_size = 15) +
+      stat_summary(fun = median, geom = "point", size = 15, colour = "red", shape = 95) +   # scCustomize draws the median in white only
       labs(title = if (r == "unaware") g, y = if (g == genes[1]) r, x = NULL) + NoLegend() +
       theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), plot.title = element_text(hjust = 0.5, face = "plain"),
             axis.text.x = if (r == "spliced") element_text(angle = 90, hjust = 1, vjust = 0.5) else element_blank(),
