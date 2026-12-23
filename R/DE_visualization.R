@@ -1,0 +1,118 @@
+# Plots of selected genes for the three DE contrasts, in the style of the SANSARA article (Fig. 3f dot-heatmap, 3h violins):
+#   violin: rows = splicing-unaware (RNA counts), unspliced, spliced; columns = genes; red bar = median
+#   dot-heatmap: left = unaware, right = aware (unspliced and spliced row per gene); dot size = % of cells expressing the gene,
+#   colour = average expression centred on the mean of the groups (red: unaware and spliced, blue: unspliced)
+# Expression = log(1 + counts per 10,000) of the RNA counts / spliced / unspliced layers (not saGEX). The article figures were most
+# likely made in R (ggplot2: Seurat VlnPlot / DotPlot), but its Methods do not name the plotting code.
+# Colour is centred, not z-scored: with two groups a z-score is +-0.71 for every gene and hides the size of the difference.
+# Gene lists are written from memory (as in R/DE_marker_check.R); genes missing from the object are dropped with a message.
+# Use in RStudio: open the repo as a project, edit the settings below, then Source the file.
+# Output: fig/DE_violin_<contrast>.png, fig/DE_heatmap_<contrast>.png
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(ggplot2)
+  library(patchwork)
+  library(ComplexHeatmap)
+  library(circlize)
+})
+
+# ---- settings
+setwd("/home/adakhnovets/sansara_thelpepi")
+rds_file <- "/projects/splicing/th_multiome_GSE282266/seurat/th_multiome.rds"  # output of R/make_seurat.R
+out_dir <- "fig"
+
+# ---- data: naive and effector cells only (no Donor0, Treg); grp = group + rest/act state of the authors' label
+obj <- readRDS(rds_file)
+obj <- obj[, obj$group %in% c("naive", "effector")]
+obj$grp <- paste(obj$group, ifelse(grepl("rest", obj$celltype), "rest", "act"))
+for (layer in c("spliced", "unspliced")) obj[[layer]] <- CreateAssay5Object(counts = LayerData(obj, assay = "RNA", layer = layer))
+for (assay in c("RNA", "spliced", "unspliced")) obj <- NormalizeData(obj, assay = assay, verbose = FALSE)
+
+rows <- c(unaware = "RNA", unspliced = "unspliced", spliced = "spliced")
+fills <- c(RNA = "lightgreen", unspliced = "lightblue", spliced = "orange")
+
+present <- function(genes) {
+  if (length(setdiff(genes, rownames(obj[["RNA"]]))) > 0) message("dropped (not in the object): ", paste(setdiff(genes, rownames(obj[["RNA"]])), collapse = ", "))
+  intersect(genes, rownames(obj[["RNA"]]))
+}
+
+# ---- violin: 3 rows (unaware, unspliced, spliced) x genes
+plot_violin <- function(name, groups, genes) {
+  genes <- present(genes)
+  o <- obj[, obj$grp %in% groups]
+  o$grp <- factor(o$grp, levels = groups)
+  plots <- list()
+  for (r in names(rows)) for (g in genes)
+    plots[[paste(r, g)]] <- VlnPlot(o, features = g, assay = rows[[r]], layer = "data", group.by = "grp", pt.size = 0,
+                                    cols = rep(fills[[rows[[r]]]], length(groups))) +
+      stat_summary(fun = median, geom = "crossbar", colour = "red", width = 0.6, linewidth = 0.4) +
+      labs(title = if (r == "unaware") g, y = if (g == genes[1]) r, x = NULL) + NoLegend() +
+      theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), plot.title = element_text(hjust = 0.5, face = "plain"),
+            axis.text.x = if (r == "spliced") element_text(angle = 90, hjust = 1, vjust = 0.5) else element_blank(),
+            axis.ticks.x = if (r == "spliced") element_line() else element_blank())
+  ggsave(file.path(out_dir, paste0("DE_violin_", name, ".png")), wrap_plots(plots, ncol = length(genes)),
+         width = 2 * length(genes) + 0.8, height = 6, dpi = 200)
+}
+
+# ---- dot-heatmap: average expression (centred) and percent expressed from DotPlot()
+plot_heatmap <- function(name, groups, genes) {
+  genes <- present(genes)
+  o <- obj[, obj$grp %in% groups]
+  stats <- lapply(rows, function(assay) {
+    d <- DotPlot(o, assay = assay, features = genes, group.by = "grp", scale = FALSE)$data
+    pick <- function(v) tapply(v, list(as.character(d$features.plot), as.character(d$id)), sum)[genes, groups]
+    avg <- log1p(pick(d$avg.exp))                    # log of the mean normalised expression of the group
+    list(avg = avg - rowMeans(avg), pct = pick(d$pct.exp))
+  })
+  aware <- list(avg = NULL, pct = NULL)              # interleave: gene unspliced, gene spliced
+  for (k in names(aware)) {
+    m <- rbind(stats$unspliced[[k]], stats$spliced[[k]])
+    aware[[k]] <- m[as.vector(rbind(seq_along(genes), seq_along(genes) + length(genes))), ]
+    rownames(aware[[k]]) <- rep(c("unspliced", "spliced"), length(genes))
+  }
+  lim_red <- max(abs(c(stats$unaware$avg, stats$spliced$avg)))
+  lim_blue <- max(abs(stats$unspliced$avg))
+  red <- colorRamp2(c(-lim_red, lim_red), c("grey88", "red3"))
+  blue <- colorRamp2(c(-lim_blue, lim_blue), c("grey88", "blue3"))
+  is_unspliced <- rownames(aware$avg) == "unspliced"
+  # tile (pale) + dot (full colour, radius ~ sqrt of the percent expressed) + dashed line below the gene's last row
+  cell <- function(avg, pct, colour, last_row) function(j, i, x, y, w, h, fill) {
+    col <- colour(i, avg[i, j])
+    grid.rect(x, y, w, h, gp = gpar(fill = col, col = NA, alpha = 0.5))
+    grid.circle(x, y, r = unit(2.2, "mm") * sqrt(pct[i, j] / 100), gp = gpar(fill = col, col = NA))
+    if (last_row(i)) grid.lines(unit.c(x - w / 2, x + w / 2), unit.c(y - h / 2, y - h / 2), gp = gpar(lty = 2, lwd = 0.6))
+  }
+  common <- list(cluster_rows = FALSE, cluster_columns = FALSE, show_heatmap_legend = FALSE, rect_gp = gpar(type = "none"),
+                 column_names_side = "bottom", column_names_rot = 0, column_names_gp = gpar(fontsize = 9))
+  h <- unit(10 * length(genes), "mm")
+  ht_unaware <- do.call(Heatmap, c(list(stats$unaware$avg, column_title = "splicing-unaware", row_names_side = "left", row_names_gp = gpar(fontsize = 9),
+                                        height = h, cell_fun = cell(stats$unaware$avg, stats$unaware$pct, function(i, v) red(v), function(i) TRUE)), common))
+  ht_aware <- do.call(Heatmap, c(list(aware$avg, column_title = "splicing-aware", row_names_side = "left", row_names_gp = gpar(fontsize = 8),
+                                      height = h, cell_fun = cell(aware$avg, aware$pct, function(i, v) if (is_unspliced[i]) blue(v) else red(v),
+                                                                  function(i) !is_unspliced[i])), common))
+  legends <- packLegend(
+    Legend(title = "Average expression,\nspliced / unaware", col_fun = red, direction = "vertical"),
+    Legend(title = "Average expression,\nunspliced", col_fun = blue, direction = "vertical"),
+    Legend(title = "Percent\nexpressed", labels = c(25, 50, 75, 100), type = "points", pch = 16, background = NA,
+           size = unit(4.4 * sqrt(c(0.25, 0.5, 0.75, 1)), "mm"), legend_gp = gpar(col = "black")))
+  png(file.path(out_dir, paste0("DE_heatmap_", name, ".png")), width = 200, height = 20 + 10 * length(genes), units = "mm", res = 200)
+  grid.newpage()
+  pushViewport(viewport(layout = grid.layout(1, 2, widths = unit(c(0.38, 0.62), "npc"))))
+  pushViewport(viewport(layout.pos.col = 1)); draw(ht_unaware, newpage = FALSE); popViewport()
+  pushViewport(viewport(layout.pos.col = 2)); draw(ht_aware, newpage = FALSE, annotation_legend_list = legends, annotation_legend_side = "right"); popViewport()
+  invisible(dev.off())
+}
+
+# ---- 1. resting naive vs resting effector (rest_naive_vs_eff)
+genes <- c("LEF1", "TCF7", "CCR7", "CD27", "TXK", "CCL5", "IFNG", "TBX21", "RORC", "CCR6")
+plot_violin("rest_naive_vs_eff", c("naive rest", "effector rest"), c("LEF1", "CCL5", "RORC"))
+plot_heatmap("rest_naive_vs_eff", c("naive rest", "effector rest"), genes)
+
+# ---- 2. activated naive vs activated effector (act_naive_vs_eff)
+plot_violin("act_naive_vs_eff", c("naive act", "effector act"), c("LEF1", "CCL5", "RORC"))
+plot_heatmap("act_naive_vs_eff", c("naive act", "effector act"), genes)
+
+# ---- 3. resting vs activated naive (naive_rest_vs_act)
+genes <- c("CCR7", "TCF7", "LEF1", "IL7R", "SELL", "CD69", "IRF4", "IL2RA", "SLC7A5", "EZH2")
+plot_violin("naive_rest_vs_act", c("naive rest", "naive act"), c("IL7R", "CD69", "IRF4"))
+plot_heatmap("naive_rest_vs_act", c("naive rest", "naive act"), genes)
