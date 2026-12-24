@@ -146,16 +146,16 @@ plot_heatmap <- function(name, groups, genes) {
 
 # ---- 1. resting naive vs resting effector (rest_naive_vs_eff)
 genes1 <- c("LEF1", "TCF7", "CCR7", "CD27", "PECAM1", "SELL", "CCL5", "IFNG", "TBX21", "CCR4", "IL12RB2")
-plot_violin("rest_naive_vs_eff", c("naive rest", "effector rest"), c("LEF1", "TCF7", "IFNG", "TBX21", "SELL"))
+plot_violin("rest_naive_vs_eff", c("naive rest", "effector rest"), c("LEF1", "TCF7", "IFNG", "TBX21", "SELL"), data = "saGEX")
 plot_heatmap("rest_naive_vs_eff", c("naive rest", "effector rest"), genes1)
 
 # ---- 2. activated naive vs activated effector (act_naive_vs_eff)
-plot_violin("act_naive_vs_eff", c("naive act", "effector act"), c("LEF1", "TCF7", "IFNG", "TBX21", "SELL"))
+plot_violin("act_naive_vs_eff", c("naive act", "effector act"), c("LEF1", "TCF7", "IFNG", "TBX21", "SELL"), data = "saGEX")
 plot_heatmap("act_naive_vs_eff", c("naive act", "effector act"), genes1)
 
 # ---- 3. resting vs activated naive (naive_rest_vs_act)
 genes2 <- c("CCR7", "IL7R", "SELL", "TCF7", "CD69", "IL2RA", "IRF4", "NR4A3", "TNFRSF4", "CDK6", "CCND2")
-plot_violin("naive_rest_vs_act", c("naive rest", "naive act"), c("CCR7", "IL7R", "CD69", "IRF4"))
+plot_violin("naive_rest_vs_act", c("naive rest", "naive act"), c("SELL", "CCR7", "IL7R", "CD69", "IRF4"), data = "saGEX")
 plot_heatmap("naive_rest_vs_act", c("naive rest", "naive act"), genes2)
 
 # ---- 4. Volcano plot

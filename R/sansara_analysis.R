@@ -298,7 +298,6 @@ cor.hist.plots <- ggplot(res, aes(r)) +
 ggsave("fig/cor_hist_log_plot.png", plot = cor.hist.plots, width = 13, height = 5, dpi = 200)
 
 
-
 # ============================================================
 # SECTION 3: SPARSITY OF saGEX
 # ============================================================
