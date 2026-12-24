@@ -7,7 +7,7 @@
 # Colour is centred, not z-scored: with two groups a z-score is +-0.71 for every gene and hides the size of the difference.
 # Gene lists are written from memory (as in R/DE_marker_check.R); genes missing from the object are dropped with a message.
 # Use in RStudio: open the repo as a project, edit the settings below, then Source the file.
-# Output: fig/DE_violin_<contrast>.png, fig/DE_heatmap_<contrast>.png
+# Output: fig/DE_violin_<contrast>[_saGEX].png, fig/DE_heatmap_<contrast>.png
 suppressPackageStartupMessages({
   library(Seurat)
   library(ggplot2)
@@ -40,20 +40,28 @@ present <- function(genes) {
 }
 
 # ---- violin: 3 rows (unaware, unspliced, spliced) x genes
-plot_violin <- function(name, groups, genes) {
+# data = "RNA": normalised RNA / spliced / unspliced layers; "saGEX": unaware row from RNA, aware rows are the <gene>-unspliced / <gene>-spliced features of the saGEX assay
+plot_violin <- function(name, groups, genes, data = c("RNA", "saGEX")) {
+  data <- match.arg(data)
   genes <- present(genes)
+  if (data == "saGEX") {
+    miss <- setdiff(paste0(rep(genes, 2), c("-unspliced", "-spliced")), rownames(obj[["saGEX"]]))
+    if (length(miss) > 0) message("dropped (not in saGEX): ", paste(miss, collapse = ", "))
+    genes <- genes[!genes %in% sub("-(un)?spliced$", "", miss)]
+  }
   o <- obj[, obj$grp %in% groups]
   o$grp <- factor(o$grp, levels = groups)
   plots <- list()
   for (r in names(rows)) for (g in genes)
-    plots[[paste(r, g)]] <- VlnPlot_scCustom(o, features = g, assay = rows[[r]], layer = "data", group.by = "grp", pt.size = 0,
+    plots[[paste(r, g)]] <- VlnPlot_scCustom(o, features = if (data == "saGEX" && r != "unaware") paste0(g, "-", r) else g,
+                                             assay = if (data == "saGEX" && r != "unaware") "saGEX" else rows[[r]], layer = "data", group.by = "grp", pt.size = 0,
                                              colors_use = rep(fills[[rows[[r]]]], length(groups)), plot_median = TRUE, median_size = 15) +
       stat_summary(fun = median, geom = "point", size = 15, colour = "red", shape = 95) +   # scCustomize draws the median in white only
       labs(title = if (r == "unaware") g, y = if (g == genes[1]) r, x = NULL) + NoLegend() +
       theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), plot.title = element_text(hjust = 0.5, face = "plain"),
             axis.text.x = if (r == "spliced") element_text(angle = 90, hjust = 1, vjust = 0.5) else element_blank(),
             axis.ticks.x = if (r == "spliced") element_line() else element_blank())
-  ggsave(file.path(out_dir, paste0("DE_violin_", name, ".png")), wrap_plots(plots, ncol = length(genes)),
+  ggsave(file.path(out_dir, paste0("DE_violin_", name, if (data == "saGEX") "_saGEX", ".png")), wrap_plots(plots, ncol = length(genes)),
          width = 2 * length(genes) + 0.8, height = 6, dpi = 200)
 }
 
@@ -152,15 +160,15 @@ plot_heatmap("naive_rest_vs_act", c("naive rest", "naive act"), genes2)
 
 # ---- 4. Volcano plot
 postfixes <- c("-unspliced", "-spliced")
-volc_gene_lbls1 <- paste0(genes, rep(postfixes, each = length(genes1)))
-volc_gene_lbls2 <- paste0(genes, rep(postfixes, each = length(genes2)))
+volc_gene_lbls1 <- paste0(genes1, rep(postfixes, each = length(genes1)))
+volc_gene_lbls2 <- paste0(genes2, rep(postfixes, each = length(genes2)))
 
 make_volcano <- function(file, labels, subtitle, first = FALSE) {
   res <- read.csv(file)
   EnhancedVolcano(
     res,
     lab = res$feature,
-    selectLab = labels[1:4],
+    selectLab = labels,
     x = "log2_diff",
     y = "p_value",
     FCcutoff = 0.25,
