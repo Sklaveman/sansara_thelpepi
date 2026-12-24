@@ -319,22 +319,24 @@ overall <- c("RNA" = mean(zero$zero_fraction[zero$data == "RNA gene"]), "saGEX" 
 message(length(genes), " genes x ", length(cells), " cells; zeros: RNA per gene ", round(100 * overall[["RNA"]], 1),
         "%, saGEX per feature ", round(100 * overall[["saGEX"]], 1), "%")
 
-# A: non-zero pattern of a random 150 genes x 300 cells block (same block for both; saGEX has 2 rows per gene)
+# A: non-zero pattern of a random 150 genes x 300 cells block (same genes and cells in every panel; saGEX split into its two features)
 gi <- sample(length(genes), min(150, length(genes)))
 ci <- sample(length(cells), min(300, length(cells)))
 block <- function(m, rows) {
   x <- as.matrix(m[rows, ci])
   data.frame(row = rep(seq_along(rows), ncol(x)), cell = rep(seq_along(ci), each = nrow(x)), nonzero = as.vector(x))
 }
-spy <- bind_rows(RNA = block(nz_rna, genes[gi]),
-                 saGEX = block(nz_sagex, as.vector(rbind(paste0(genes[gi], "-unspliced"), paste0(genes[gi], "-spliced")))), .id = "data")
-spy$data <- sprintf("%s: %.0f%% zeros", spy$data, 100 * overall[spy$data])
+spy <- bind_rows("RNA gene" = block(nz_rna, genes[gi]),
+                 "saGEX unspliced" = block(nz_sagex, paste0(genes[gi], "-unspliced")),
+                 "saGEX spliced" = block(nz_sagex, paste0(genes[gi], "-spliced")), .id = "data")
+share <- tapply(zero$zero_fraction, zero$data, mean)[c("RNA gene", "saGEX unspliced", "saGEX spliced")]
+spy$data <- factor(spy$data, levels = names(share), labels = sprintf("%s: %.0f%% zeros", names(share), 100 * share))
 
 spy.plot <- ggplot(spy, aes(cell, row, fill = nonzero)) +
   geom_raster() +
   scale_fill_manual(values = c("TRUE" = "black", "FALSE" = "white"), guide = "none") +
-  facet_grid(data ~ ., scales = "free_y", space = "free_y") +
-  labs(x = "cells", y = "rows (RNA: genes; saGEX: unspliced / spliced feature per gene)") +
+  facet_grid(data ~ .) +
+  labs(x = "cells", y = "genes") +
   theme_bw() +
   theme(axis.text = element_blank(), axis.ticks = element_blank(), panel.grid = element_blank())
 
@@ -344,4 +346,4 @@ zero.hist <- ggplot(zero, aes(zero_fraction, fill = data)) +
   labs(x = "fraction of cells with zero", y = "genes / features") +
   theme_bw()
 
-ggsave("fig/sagex_sparsity.png", plot = spy.plot + zero.hist + plot_layout(widths = c(1, 1)), width = 14, height = 7, dpi = 200)
+ggsave("fig/sagex_sparsity.png", plot = spy.plot + zero.hist + plot_layout(widths = c(1, 1)), width = 14, height = 9, dpi = 200)
