@@ -15,6 +15,8 @@ suppressPackageStartupMessages({
   library(patchwork)
   library(ComplexHeatmap)
   library(circlize)
+  library(EnhancedVolcano)
+  library(dplyr)
 })
 
 # ---- settings
@@ -83,20 +85,50 @@ plot_heatmap <- function(name, groups, genes) {
     grid.circle(x, y, r = unit(2.2, "mm") * sqrt(pct[i, j] / 100), gp = gpar(fill = col, col = NA))
     if (last_row(i)) grid.lines(unit.c(x - w / 2, x + w / 2), unit.c(y - h / 2, y - h / 2), gp = gpar(lty = 2, lwd = 0.6))
   }
-  common <- list(cluster_rows = FALSE, cluster_columns = FALSE, show_heatmap_legend = FALSE, rect_gp = gpar(type = "none"),
-                 column_names_side = "bottom", column_names_rot = 0, column_names_gp = gpar(fontsize = 9))
+  common <- list(
+    cluster_rows = FALSE,
+    cluster_columns = FALSE,
+    show_heatmap_legend = FALSE,
+    rect_gp = gpar(type = "none"),
+    column_names_side = "bottom",
+    column_names_rot = 0,
+    column_names_centered = TRUE,
+    column_names_gp = gpar(fontsize = 9)
+  )
   h <- unit(10 * length(genes), "mm")
-  ht_unaware <- do.call(Heatmap, c(list(stats$unaware$avg, column_title = "splicing-unaware", row_names_side = "left", row_names_gp = gpar(fontsize = 9),
-                                        height = h, cell_fun = cell(stats$unaware$avg, stats$unaware$pct, function(i, v) red(v), function(i) TRUE)), common))
-  ht_aware <- do.call(Heatmap, c(list(aware$avg, column_title = "splicing-aware", row_names_side = "left", row_names_gp = gpar(fontsize = 8),
-                                      height = h, cell_fun = cell(aware$avg, aware$pct, function(i, v) if (is_unspliced[i]) blue(v) else red(v),
-                                                                  function(i) !is_unspliced[i])), common))
+  ht_unaware <- do.call(Heatmap, c(
+    list(
+      stats$unaware$avg,
+      column_title = "splicing-unaware",
+      row_names_side = "left",
+      row_names_gp = gpar(fontsize = 9),
+      height = h,
+      cell_fun = cell(stats$unaware$avg, stats$unaware$pct, function(i, v) red(v), function(i) TRUE)
+    ),
+    common
+  ))
+  
+  ht_aware <- do.call(Heatmap, c(
+    list(
+      aware$avg,
+      column_title = "splicing-aware",
+      row_names_side = "left",
+      row_names_gp = gpar(fontsize = 8),
+      height = h,
+      cell_fun = cell(
+        aware$avg, aware$pct,
+        function(i, v) if (is_unspliced[i]) blue(v) else red(v),
+        function(i) !is_unspliced[i]
+      )
+    ),
+    common
+  ))
   legends <- packLegend(
     Legend(title = "Average expression,\nspliced / unaware", col_fun = red, direction = "vertical"),
     Legend(title = "Average expression,\nunspliced", col_fun = blue, direction = "vertical"),
     Legend(title = "Percent\nexpressed", labels = c(25, 50, 75, 100), type = "points", pch = 16, background = NA,
            size = unit(4.4 * sqrt(c(0.25, 0.5, 0.75, 1)), "mm"), legend_gp = gpar(col = "black")))
-  png(file.path(out_dir, paste0("DE_heatmap_", name, ".png")), width = 200, height = 20 + 10 * length(genes), units = "mm", res = 200)
+  png(file.path(out_dir, paste0("DE_heatmap_", name, ".png")), width = 160, height = 20 + 10 * length(genes), units = "mm", res = 200)
   grid.newpage()
   pushViewport(viewport(layout = grid.layout(1, 2, widths = unit(c(0.38, 0.62), "npc"))))
   pushViewport(viewport(layout.pos.col = 1)); draw(ht_unaware, newpage = FALSE); popViewport()
@@ -105,15 +137,57 @@ plot_heatmap <- function(name, groups, genes) {
 }
 
 # ---- 1. resting naive vs resting effector (rest_naive_vs_eff)
-genes <- c("LEF1", "TCF7", "CCR7", "CD27", "TXK", "CCL5", "IFNG", "TBX21", "RORC", "CCR6")
-plot_violin("rest_naive_vs_eff", c("naive rest", "effector rest"), c("LEF1", "CCL5", "RORC"))
-plot_heatmap("rest_naive_vs_eff", c("naive rest", "effector rest"), genes)
+genes1 <- c("LEF1", "TCF7", "CCR7", "CD27", "PECAM1", "SELL", "CCL5", "IFNG", "TBX21", "CCR4", "IL12RB2")
+plot_violin("rest_naive_vs_eff", c("naive rest", "effector rest"), c("LEF1", "TCF7", "IFNG", "TBX21", "SELL"))
+plot_heatmap("rest_naive_vs_eff", c("naive rest", "effector rest"), genes1)
 
 # ---- 2. activated naive vs activated effector (act_naive_vs_eff)
-plot_violin("act_naive_vs_eff", c("naive act", "effector act"), c("LEF1", "CCL5", "RORC"))
-plot_heatmap("act_naive_vs_eff", c("naive act", "effector act"), genes)
+plot_violin("act_naive_vs_eff", c("naive act", "effector act"), c("LEF1", "TCF7", "IFNG", "TBX21", "SELL"))
+plot_heatmap("act_naive_vs_eff", c("naive act", "effector act"), genes1)
 
 # ---- 3. resting vs activated naive (naive_rest_vs_act)
-genes <- c("CCR7", "TCF7", "LEF1", "IL7R", "SELL", "CD69", "IRF4", "IL2RA", "SLC7A5", "EZH2")
-plot_violin("naive_rest_vs_act", c("naive rest", "naive act"), c("IL7R", "CD69", "IRF4"))
-plot_heatmap("naive_rest_vs_act", c("naive rest", "naive act"), genes)
+genes2 <- c("CCR7", "IL7R", "SELL", "TCF7", "CD69", "IL2RA", "IRF4", "NR4A3", "TNFRSF4", "CDK6", "CCND2")
+plot_violin("naive_rest_vs_act", c("naive rest", "naive act"), c("CCR7", "IL7R", "CD69", "IRF4"))
+plot_heatmap("naive_rest_vs_act", c("naive rest", "naive act"), genes2)
+
+# ---- 4. Volcano plot
+postfixes <- c("-unspliced", "-spliced")
+volc_gene_lbls1 <- paste0(genes, rep(postfixes, each = length(genes1)))
+volc_gene_lbls2 <- paste0(genes, rep(postfixes, each = length(genes2)))
+
+make_volcano <- function(file, labels, subtitle, first = FALSE) {
+  res <- read.csv(file)
+  EnhancedVolcano(
+    res,
+    lab = res$feature,
+    selectLab = labels[1:4],
+    x = "log2_diff",
+    y = "p_value",
+    FCcutoff = 0.25,
+    pCutoff = 0.05,
+    title = if (first) "Splicing-aware" else NULL,
+    subtitle = subtitle,
+    ylab = if (first) bquote(~-Log[10]~italic(P)) else NULL,
+    caption = NULL,
+    legendPosition = if (first) "top" else "none",
+    boxedLabels = TRUE,
+    drawConnectors = TRUE,
+    widthConnectors = 0.5,
+    colConnectors = "grey30",
+    arrowheads = FALSE,
+    maxoverlapsConnectors = Inf,
+    labSize = 4.0,
+    colAlpha = 1/5
+  )
+}
+
+specs <- list(
+  list("results/de/rest_naive_vs_eff_c1e-06_uncentered.csv", volc_gene_lbls1, "Rest Effector Vs. Rest Naive", TRUE),
+  list("results/de/act_naive_vs_eff_c1e-06_uncentered.csv",  volc_gene_lbls1, "Act Effector Vs. Act Naive",   FALSE),
+  list("results/de/naive_rest_vs_act_c1e-06_uncentered.csv",  volc_gene_lbls2, "Act Naive Vs. Rest Naive",     FALSE)
+)
+
+volc.plots <- wrap_plots(lapply(specs, \(s) do.call(make_volcano, s)), ncol = 3)
+ggsave("fig/volcano_plots.png", plot = volc.plots, width = 15, height = 7, dpi = 300)
+
+
