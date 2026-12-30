@@ -8,6 +8,7 @@ eval/
 biblio/
 from_git/
 doc/DE_analysis_report.md
+examples/
 
 # macOS / python
 .DS_Store
