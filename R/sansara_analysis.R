@@ -231,6 +231,9 @@ umap.plots <- patchwork::wrap_plots( list(p1,p2,p3,p4), ncol = 2 )
 umap.plots 
 ggsave("fig/umap_sagex_plots.png", plot = umap.plots, width = 15, height = 10, dpi = 200)
 
+# Save preprocessed seurat object
+saveRDS(seurat_obj, file = "/projects/splicing/th_multiome_GSE282266/seurat/th_multiome_prep.rds")
+
 # ============================================================
 # SECTION 2: EXPLORATORY DATA ANALYSIS
 # ============================================================

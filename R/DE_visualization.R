@@ -160,8 +160,8 @@ plot_heatmap("naive_rest_vs_act", c("naive rest", "naive act"), genes2)
 
 # ---- 4. Volcano plot
 postfixes <- c("-unspliced", "-spliced")
-volc_gene_lbls1 <- paste0(genes1, rep(postfixes, each = length(genes1)))
-volc_gene_lbls2 <- paste0(genes2, rep(postfixes, each = length(genes2)))
+volc_gene_lbls1 <- paste0(c("LEF1", "TCF7", "IFNG", "TBX21", "SELL"), rep(postfixes, each = length(c("LEF1", "TCF7", "IFNG", "TBX21", "SELL"))))
+volc_gene_lbls2 <- paste0(c("SELL", "CCR7", "IL7R", "CD69", "IRF4"), rep(postfixes, each = length(c("SELL", "CCR7", "IL7R", "CD69", "IRF4"))))
 
 make_volcano <- function(file, labels, subtitle, first = FALSE) {
   res <- read.csv(file)
@@ -171,7 +171,7 @@ make_volcano <- function(file, labels, subtitle, first = FALSE) {
     selectLab = labels,
     x = "log2_diff",
     y = "p_value",
-    FCcutoff = 0.25,
+    FCcutoff = 1.0,
     pCutoff = 0.05,
     title = if (first) "Splicing-aware" else NULL,
     subtitle = subtitle,
